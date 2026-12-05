@@ -234,9 +234,15 @@ flowchart TD
 **Implementation Strategy**:
 - **Single Unit of Work**: Entire application as one cohesive unit
 - **12-Step Sequence**: Follow user-specified implementation order
-- **Clear Commit Points**: Each step ends with defined commit message
+- **Stop After Each Step**: Report changes, test status, wait for team commit
+- **Clear Commit Points**: Each step ends with defined commit message (team commits, not agent)
 - **SEO-First Approach**: Build URL structure, semantic HTML, landmarks from step 1-3
-- **Test-Driven**: Write pytest tests alongside shipping/stock/order status rules
+- **Test-Driven**: Write tests with the code they test
+  - Business rules (shipping, stock) with pytest in step 4
+  - Order status transitions with pytest in step 5
+  - E2E test written in step 5, kept passing in steps 6-12
+  - Structured data with Vitest in step 11
+  - robots.txt and sitemap.xml with pytest in step 11
 
 **Part 1 - Planning**:
 - Detailed implementation plan with checkboxes for each of 12 steps
@@ -245,10 +251,11 @@ flowchart TD
 - User approval before code generation
 
 **Part 2 - Generation**:
-- Execute approved plan step by step
+- Execute approved plan step by step (12 steps)
+- **Stop after each step**: Report what was built, which files changed, whether `npm test` passes
+- **Wait for user approval**: Team reviews and commits each step before next step starts
 - Mark checkboxes as work completes
-- Generate working code for each step
-- Verify each step before moving to next
+- Maintain E2E test passing from step 5 onwards (verify no regression)
 
 #### ✅ Build and Verify - EXECUTE (ALWAYS)
 **Status**: Execute
@@ -313,21 +320,26 @@ flowchart TD
 
 ### Step 4: Cart
 **Scope**: Shopping cart functionality
+- Backend business rules module: shipping and stock rules with pytest tests
+- Backend endpoint: cart quote (subtotal, shipping, total calculation)
 - Cart icon in header with count
 - Cart page /gio-hang
 - Quantity adjustments, remove items
 - Deleted product detection and notification
-- Subtotal/shipping/total, free shipping progress bar
+- Subtotal/shipping/total from backend, free shipping progress bar
 - Zustand with persist middleware
+- **Tests**: pytest for shipping rules (all scenarios), pytest for stock rules (all scenarios)
 - **Commit**: "Shopping cart with persistence"
 
 ### Step 5: Checkout & Confirmation
 **Scope**: Order creation flow
 - Checkout form /thanh-toan with validation
 - Order creation with TO-XXXXXX code generation
-- Stock update
-- Order status rules module with pytest tests
+- Stock update using rules from step 4
+- Order status transition rules (added to business rules module) with pytest tests
 - Confirmation page /don-hang/<code> (shows code, items, total only)
+- **E2E Test**: Playwright test for complete order flow (place order, verify stock decrease, verify order in admin)
+- **Tests**: pytest for order status transitions (valid, invalid, restock on Cancelled, final states)
 - **Commit**: "Checkout and order creation"
 
 ### Step 6: Admin Products
@@ -342,13 +354,15 @@ flowchart TD
 - Order table /admin/don-hang (newest first)
 - Order details
 - Status changes with validation (New→Shipping/Cancelled, final states)
-- Restock on cancelled (handles deleted products)
+- Restock on cancelled (handles deleted products) using rules from step 5
+- **Verify**: E2E test still passes (no regression)
 - **Commit**: "Admin order management"
 
 ### Step 8: Extras
 **Scope**: Additional features
 - Order lookup /tra-cuu-don-hang (shows code, date, total, status)
 - Admin overview /admin (revenue, order count, low stock list)
+- **Verify**: E2E test still passes (no regression)
 - **Commit**: "Order lookup and admin overview"
 
 ### Step 9: Motion Polish
@@ -361,6 +375,7 @@ flowchart TD
 - Loading skeletons
 - MotionConfig reducedMotion="user"
 - Playwright reducedMotion: 'reduce'
+- **Verify**: E2E test still passes (animations don't break checkout)
 - **Commit**: "Animation and motion design"
 
 ### Step 10: Compare Feature
@@ -369,6 +384,7 @@ flowchart TD
 - Slide-up comparison tray
 - Side-by-side display (up to 3 devices)
 - Grade, battery, price, stock comparison
+- **Verify**: E2E test still passes (Compare feature doesn't break checkout)
 - **Commit**: "Compare feature"
 
 ### Step 11: SEO Metadata & Crawl Control
@@ -380,16 +396,19 @@ flowchart TD
 - sitemap.xml endpoint with pytest test
 - Vite proxy config
 - Noindex on appropriate pages
+- **Tests**: Vitest for structured data generation, pytest for robots.txt and sitemap.xml
+- **Verify**: E2E test still passes (SEO additions don't break checkout)
 - **Commit**: "SEO metadata and crawl control"
 
 ### Step 12: Final Testing & Polish
 **Scope**: Verification and quality assurance
-- All pytest tests pass
-- All Vitest tests pass
-- Playwright E2E test passes
-- Lighthouse audits (SEO 95+, A11y 90+)
+- All pytest tests pass (shipping, stock, order status, robots.txt, sitemap.xml)
+- All Vitest tests pass (structured data, components)
+- Playwright E2E test passes (complete order flow with reduced motion)
+- Lighthouse audits on home page and one product page (SEO 95+, A11y 90+)
 - Console check (no errors/warnings)
 - Verify all 47 success criteria
+- Document any deviations or notes
 - **Commit**: "Final tests and polish"
 
 ---

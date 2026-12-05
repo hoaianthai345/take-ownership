@@ -253,3 +253,112 @@ Timing: the event clock has not started; this is our team's own build. Keep the 
 **Approval Prompt**: Presenting execution plan for review before proceeding to Functional Design.
 
 ---
+
+## Delivery Planning Approval with Changes
+**Timestamp**: 2026-12-05T11:20:00Z
+**Stage**: DEFINE - Delivery Planning (approval gate)
+**User Message**: "Execution plan approved, with two changes. Update execution-plan.md with them, log the approval and the changes in audit.md, then run Functional Design and stop at its gate.
+
+1. Tests with the code they test:
+   - The business rules module (shipping, stock, order status transitions and the restock on Cancelled) and its pytest tests come in at the first step that uses each rule: shipping and stock by step 4 (the cart needs a backend quote for subtotal, shipping and total), order status by step 5 at the latest.
+   - Write the Playwright end-to-end test of placing an order in step 5, not step 12, and keep it passing in every later step, so the motion, Compare and SEO steps can't break checkout unnoticed.
+
+2. During Implementation, stop after each of the 12 steps: report what you built, which files changed and whether npm test passes, then wait. We review and commit each step before you start the next. Don't commit yourself."
+
+**Agent Action**: Updated execution-plan.md with two changes:
+
+**Change 1 - Tests with Code**:
+- Step 4: Added business rules module (shipping and stock) with pytest tests when cart needs backend quote
+- Step 5: Added order status transition rules with pytest tests, plus E2E test for complete order flow
+- Step 11: Added structured data Vitest test, robots.txt and sitemap.xml pytest tests
+- Steps 7-11: Added E2E regression verification to ensure later changes don't break checkout
+
+**Change 2 - Stop After Each Step**:
+- Updated Implementation Part 2 to stop after each of 12 steps
+- Report: what was built, which files changed, npm test status
+- Wait for team review and commit before proceeding to next step
+- Agent does not commit (team commits)
+- Maintain E2E test passing from step 5 onwards
+
+**Test Distribution Summary**:
+- Step 4: pytest for shipping rules, pytest for stock rules
+- Step 5: pytest for order status transitions, Playwright E2E for order flow
+- Steps 6-11: Verify E2E test still passes (no regression)
+- Step 11: Vitest for structured data, pytest for robots.txt and sitemap.xml
+- Step 12: Final verification of all tests
+
+**Approval Status**: Execution plan approved with changes incorporated.
+
+**Next Stage**: Proceeding to Functional Design.
+
+---
+
+## Functional Design Stage - Planning
+**Timestamp**: 2026-12-05T11:25:00Z
+**Stage**: DELIVER - Functional Design (Planning)
+**Unit**: take-ownership-web-shop
+**Agent Action**: Created functional design plan.
+
+**Plan Components**:
+1. Database Schema & Domain Model (Products, Orders, Order Items with relationships)
+2. Business Rules Module (shipping, stock, order status, restock, deletion handling)
+3. Order Code Generation (TO-XXXXXX algorithm)
+4. Backend API Design (all endpoints)
+5. Frontend Component Architecture (pages, shared components, state management)
+6. Vietnamese Interface Specifications (all translations and labels)
+7. SEO Structure (URLs, metadata, structured data)
+
+**Clarifying Questions**: None needed
+**Rationale**: Requirements document is exceptionally detailed with complete specifications for:
+- Data model with field types and constraints
+- Business rules with explicit logic
+- Order code format (TO-XXXXXX, non-guessable, 6 chars excluding 0, O, 1, I)
+- All UI pages and components
+- Vietnamese translations provided
+- SEO structure fully defined
+
+**Plan Document**: `agentworks-docs/deliver/plans/take-ownership-web-shop-functional-design-plan.md`
+
+**Status**: Plan created, awaiting user response to proceed with artifact generation.
+
+---
+
+## Functional Design Stage - Completion
+**Timestamp**: 2026-12-05T11:30:00Z
+**Stage**: DELIVER - Functional Design
+**Unit**: take-ownership-web-shop
+**Agent Action**: Functional design artifacts generated.
+
+**Artifacts Created**:
+1. `domain-entities.md` - Database schema (Products, Orders, Order Items), relationships, indexes, constraints, seed data, non-cascading foreign key
+2. `business-rules.md` - Complete business rules with test scenarios:
+   - Shipping rules (free at 500k+, pytest tests)
+   - Stock rules (validation, decrease, display, pytest tests)
+   - Order status transitions (valid states, final states, restock, pytest tests)
+   - Product deletion (snapshot preservation, cart sync)
+   - Order code generation (TO-XXXXXX, non-guessable, security properties)
+   - Validation rules (phone, email)
+3. `business-logic-model.md` - Business flows:
+   - Customer purchase flow (discovery, add to cart, cart management, checkout, confirmation, order lookup)
+   - Admin management flow (product management, order management, overview)
+   - SEO flow (URL routing, sitemap, robots.txt)
+   - Data synchronization flow
+4. `frontend-components.md` - React component architecture:
+   - Page components (all 8 store pages + 3 admin pages)
+   - Shared components (Header, GradeBadge, BatteryDisplay, MoneyDisplay, ProductCard)
+   - State management (zustand for cart and compare)
+   - API integration (React Query hooks)
+   - Motion and animation setup
+
+**Key Design Decisions**:
+- Non-cascading foreign key on order_items.product_id for snapshot preservation
+- Business rules module with comprehensive pytest coverage
+- Order code generation using cryptographically secure randomness (secrets module)
+- Cart persistence with zustand + localStorage
+- React Query for all API calls with proper cache invalidation
+- Motion animations with reduced motion support
+- ViewTransition using React 19 (not React Router legacy prop)
+
+**Approval Prompt**: Presenting functional design for review before proceeding to Implementation.
+
+---
