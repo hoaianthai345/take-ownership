@@ -11,6 +11,7 @@ import { Money } from "../components/Money";
 import { ProductImage } from "../components/ProductImage";
 import { Modal } from "../components/Modal";
 import { useToast } from "../components/Toast";
+import { CATEGORY_NAMES } from "../lib/grades";
 
 export default function AdminProducts() {
   const { data: products = [] } = useProducts();
@@ -20,22 +21,22 @@ export default function AdminProducts() {
   const [doomed, setDoomed] = useState<Product | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => api.deleteProduct(id),
-    onSuccess: () => { toast(`Đã xoá ${doomed?.name}`); setDoomed(null); qc.invalidateQueries(); },
+    onSuccess: () => { toast(`Deleted ${doomed?.name}`); setDoomed(null); qc.invalidateQueries(); },
   });
   return (
     <main className="mx-auto max-w-[1360px] px-6 pt-8 pb-24 lg:px-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="page-title">Sản phẩm</h1>
+        <h1 className="page-title">Products</h1>
         <div className="flex items-center gap-3">
           <AdminNav />
-          <Link to="/admin/san-pham/moi" className="btn-primary"><Plus size={16} /> Thêm sản phẩm</Link>
+          <Link to="/admin/san-pham/moi" className="btn-primary"><Plus size={16} /> Add product</Link>
         </div>
       </div>
       <section className="panel mt-6 overflow-x-auto p-2">
         <table className="w-full text-[0.875rem]">
           <thead>
             <tr className="text-left">
-              {["Sản phẩm", "Danh mục", "Grade", "Pin", "Giá", "Tồn kho", ""].map((h, i) => (
+              {["Product", "Category", "Grade", "Battery", "Price", "Stock", ""].map((h, i) => (
                 <th key={i} className={`eyebrow px-4 py-3 ${i === 4 || i === 5 ? "text-right" : ""}`}>{h}</th>
               ))}
             </tr>
@@ -49,15 +50,15 @@ export default function AdminProducts() {
                     <div><p className="font-semibold">{p.name}</p><p className="num text-[0.6875rem] text-muted">{p.id}</p></div>
                   </div>
                 </td>
-                <td className="px-4 py-2">{meta?.categories.find((c) => c.slug === p.category)?.name}</td>
+                <td className="px-4 py-2">{CATEGORY_NAMES[p.category]}</td>
                 <td className="px-4 py-2"><GradeBadge grade={p.grade} /></td>
                 <td className="px-4 py-2"><BatteryBar value={p.battery} /></td>
                 <td className="px-4 py-2 text-right"><Money value={p.price} /></td>
                 <td className={`num px-4 py-2 text-right font-semibold ${p.stock <= 3 ? "text-raspberry-ink" : ""}`}>{p.stock}</td>
                 <td className="px-4 py-2">
                   <div className="flex justify-end gap-1">
-                    <Link to={`/admin/san-pham/${p.id}`} className="grid size-9 place-items-center rounded-full hover:bg-page" aria-label={`Sửa ${p.name}`}><Pencil size={16} /></Link>
-                    <button onClick={() => setDoomed(p)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-page hover:text-raspberry-ink" aria-label={`Xoá ${p.name}`}><Trash2 size={16} /></button>
+                    <Link to={`/admin/san-pham/${p.id}`} className="grid size-9 place-items-center rounded-full hover:bg-page" aria-label={`Edit ${p.name}`}><Pencil size={16} /></Link>
+                    <button onClick={() => setDoomed(p)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-page hover:text-raspberry-ink" aria-label={`Delete ${p.name}`}><Trash2 size={16} /></button>
                   </div>
                 </td>
               </tr>
@@ -65,11 +66,11 @@ export default function AdminProducts() {
           </tbody>
         </table>
       </section>
-      <Modal open={!!doomed} title="Xoá sản phẩm này?" onClose={() => setDoomed(null)}>
-        <p><strong className="text-midnight">{doomed?.name}</strong> sẽ biến mất khỏi cửa hàng. Đơn hàng cũ vẫn giữ tên và giá của máy.</p>
+      <Modal open={!!doomed} title="Delete this product?" onClose={() => setDoomed(null)}>
+        <p><strong className="text-midnight">{doomed?.name}</strong> will be removed from the shop. Past orders keep its name and price.</p>
         <div className="mt-6 flex justify-end gap-3">
-          <button className="btn-ghost" onClick={() => setDoomed(null)}>Giữ lại</button>
-          <button className="pill h-12 bg-raspberry-ink px-6 text-[0.875rem] text-white" disabled={remove.isPending} onClick={() => doomed && remove.mutate(doomed.id)}>Xoá</button>
+          <button className="btn-ghost" onClick={() => setDoomed(null)}>Keep it</button>
+          <button className="pill h-12 bg-raspberry-ink px-6 text-[0.875rem] text-white" disabled={remove.isPending} onClick={() => doomed && remove.mutate(doomed.id)}>Clear</button>
         </div>
       </Modal>
     </main>

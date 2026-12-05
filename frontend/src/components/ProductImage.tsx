@@ -25,7 +25,7 @@ export function ProductImage({ image, name, id, className = "", soldOut = false,
         <div className="grid size-full place-items-center text-muted">
           <div className="flex flex-col items-center gap-2">
             <ImageOff size={28} strokeWidth={1.5} />
-            <span className="text-[0.8125rem]">Chưa có ảnh</span>
+            <span className="text-[0.8125rem]">No photo</span>
           </div>
         </div>
       )}

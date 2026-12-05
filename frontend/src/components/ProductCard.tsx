@@ -28,7 +28,7 @@ export function ProductCard({ p, i = 0 }: { p: Product; i?: number }) {
           <ProductImage image={p.image} name={p.name} id={p.id} soldOut={soldOut} className="aspect-square rounded-2xl" />
           {soldOut && (
             <span className="absolute top-3 left-3 rounded-full bg-raspberry-ink px-3 py-1 text-[0.8125rem] font-semibold text-white">
-              Hết hàng
+              Sold out
             </span>
           )}
         </div>
@@ -42,7 +42,7 @@ export function ProductCard({ p, i = 0 }: { p: Product; i?: number }) {
         </div>
       </Link>
       <button type="button" onClick={() => compare.toggle(p.id)} disabled={!picked && compare.full}
-        aria-pressed={picked} title={picked ? "Bỏ khỏi so sánh" : compare.full ? "Đã đủ 3 máy" : "Thêm vào so sánh"}
+        aria-pressed={picked} title={picked ? "Remove from compare" : compare.full ? "Compare holds 3 devices" : "Add to compare"}
         className={`absolute top-5 right-5 grid size-9 place-items-center rounded-full transition-colors disabled:opacity-40 ${picked ? "bg-midnight text-sea" : "bg-white/90 text-midnight opacity-0 group-hover:opacity-100 focus-visible:opacity-100"}`}>
         <GitCompareArrows size={16} />
       </button>

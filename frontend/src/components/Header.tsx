@@ -3,15 +3,15 @@ import { ShoppingBag, Sparkles } from "lucide-react";
 import { useCart } from "../lib/cart";
 
 const nav = [
-  { to: "/", label: "Cửa hàng", end: true },
-  { to: "/tra-cuu", label: "Tra cứu đơn" },
-  { to: "/so-sanh", label: "So sánh" },
-  { to: "/admin", label: "Quản trị" },
+  { to: "/", label: "Shop", end: true },
+  { to: "/tra-cuu", label: "Track order" },
+  { to: "/so-sanh", label: "Compare" },
+  { to: "/admin", label: "Admin" },
 ];
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="Take Ownership, trang chủ">
+    <Link to="/" className="flex items-center gap-2.5" aria-label="Take Ownership, home">
       <span className="grid size-10 place-items-center rounded-2xl bg-midnight">
         <span className="size-4 rounded-full bg-sea" />
       </span>
@@ -24,7 +24,7 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 export function NavPill() {
   return (
-    <nav aria-label="Chính" className="hidden items-center rounded-full bg-midnight p-1.5 shadow-[0_12px_32px_rgb(7_59_76/0.18)] md:flex">
+    <nav aria-label="Main" className="hidden items-center rounded-full bg-midnight p-1.5 shadow-[0_12px_32px_rgb(7_59_76/0.18)] md:flex">
       {nav.map((n) => (
         <NavLink key={n.to} to={n.to} end={n.end}
           className={({ isActive }) => `rounded-full px-4 py-2 text-[0.875rem] font-medium transition-colors ${isActive ? "bg-seamist/15 text-white" : "text-seamist hover:text-white"}`}>
@@ -40,10 +40,10 @@ export function CartButton() {
   return (
     <div className="flex items-center gap-2">
       <Link to="/tu-van" className="pill h-12 bg-midnight px-4 text-[0.875rem] text-white hover:bg-[#0a4c61]">
-        <Sparkles size={16} className="text-sea" /> Tư vấn AI
+        <Sparkles size={16} className="text-sea" /> AI advisor
       </Link>
-      <Link to="/gio-hang" className="pill h-12 bg-white pr-1.5 pl-5 text-[0.875rem] text-midnight shadow-[0_12px_32px_rgb(7_59_76/0.12)]" aria-label={`Giỏ hàng, ${count} sản phẩm`}>
-        <ShoppingBag size={18} /> Giỏ hàng
+      <Link to="/gio-hang" className="pill h-12 bg-white pr-1.5 pl-5 text-[0.875rem] text-midnight shadow-[0_12px_32px_rgb(7_59_76/0.12)]" aria-label={`Cart, ${count} items`}>
+        <ShoppingBag size={18} /> Cart
         <span key={bump} data-testid="cart-count" className={`num grid h-9 min-w-9 place-items-center rounded-full bg-midnight px-2 text-[0.875rem] font-semibold text-white ${bump ? "bump" : ""}`}>
           {count}
         </span>

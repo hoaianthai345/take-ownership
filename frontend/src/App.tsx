@@ -36,7 +36,7 @@ export default function App() {
         <Route path="/admin/san-pham" element={<AdminProducts />} />
         <Route path="/admin/san-pham/moi" element={<AdminProductForm />} />
         <Route path="/admin/san-pham/:id" element={<AdminProductForm />} />
-        <Route path="*" element={<main className="p-16 text-center"><h1 className="page-title">Không tìm thấy trang</h1></main>} />
+        <Route path="*" element={<main className="p-16 text-center"><h1 className="page-title">Page not found</h1></main>} />
       </Routes>
       {!pathname.startsWith("/so-sanh") && !pathname.startsWith("/admin") && <CompareBar />}
     </>

@@ -5,7 +5,7 @@ export function DemoBanner() {
   if (!data?.demo) return null;
   return (
     <div className="bg-midnight px-4 py-2 text-center text-[0.8125rem] text-seamist">
-      Bản demo trực tuyến: dữ liệu đặt về mẫu khi máy chủ khởi động lại.
+      Online demo: data resets to the sample when the server restarts.
     </div>
   );
 }

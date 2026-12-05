@@ -41,7 +41,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     const d = body?.detail;
     const errors = d?.errors ?? {};
-    const message = d?.message ?? (typeof d === "string" ? d : "Có lỗi xảy ra, vui lòng thử lại");
+    const message = d?.message ?? (typeof d === "string" ? d : "Something went wrong, please try again");
     throw new ApiError(res.status, errors, message);
   }
   return body as T;
