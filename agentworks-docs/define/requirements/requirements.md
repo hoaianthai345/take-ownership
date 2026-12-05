@@ -158,9 +158,9 @@ A local web application with two distinct areas:
 - **URL**: /don-hang/<order-code>
 - **Display**:
   - Order code with reveal animation and check mark
-  - Order total
-  - Delivery information
-  - Order items summary
+  - Order items (product names, quantities, prices)
+  - Subtotal, shipping, total
+  - **Does NOT show**: customer phone, email, or address (security)
 
 #### 3.1.6 Order Lookup (Extra Feature)
 - **URL**: /tra-cuu-don-hang
@@ -168,6 +168,7 @@ A local web application with two distinct areas:
   - Customer enters phone number
   - System displays all orders for that phone
   - Shows order code, date, total, status for each order
+  - **Does NOT show**: order items, customer details (security)
 
 #### 3.1.7 Compare Feature (Custom Extra)
 - **Functionality**:
@@ -217,8 +218,11 @@ A local web application with two distinct areas:
   
 - **Delete Product** (Extra Feature):
   - Delete button with confirmation dialog
-  - Removes product from database
   - Confirmation modal: "Xác nhận xóa sản phẩm này?"
+  - Removes product from database
+  - Past orders retain their line items (snapshot data)
+  - Order history and totals never change
+  - Cart sync removes deleted products and notifies user
 
 #### 3.2.2 Admin Orders
 - **URL**: /admin/don-hang
@@ -248,10 +252,6 @@ A local web application with two distinct areas:
     - Number counts up animation
   - Low Stock Alert (products with stock ≤ 3, including sold-out)
     - List with product names and current stock
-  - Charts/visualizations (optional enhancement):
-    - Revenue trend
-    - Popular categories
-    - Grade distribution
 
 ### 3.3 Data Model
 
@@ -272,7 +272,7 @@ A local web application with two distinct areas:
 #### 3.3.2 Order
 - **Fields**:
   - `id` (auto-increment integer, primary key)
-  - `order_code` (string, unique) - e.g., "ORD-20261205-001"
+  - `order_code` (string, unique) - Format: "TO-" + 6 random chars (uppercase letters and digits, excluding 0, O, 1, I), e.g., "TO-7K3M9Q"
   - `customer_name` (string)
   - `customer_phone` (string, 10 digits)
   - `customer_email` (string)
@@ -284,28 +284,45 @@ A local web application with two distinct areas:
   - `created_at` (timestamp)
   - `updated_at` (timestamp)
 
+**Order Code Generation**:
+- Backend generates non-guessable codes
+- Format: TO-XXXXXX (6 chars: uppercase A-Z excluding O and I, digits 2-9 excluding 0 and 1)
+- Must be unique
+- Example: TO-7K3M9Q, TO-R5P8N4
+
 #### 3.3.3 Order Item
 - **Fields**:
   - `id` (auto-increment integer, primary key)
   - `order_id` (foreign key to Order)
-  - `product_id` (string, references Product)
+  - `product_id` (string, references Product, NOT cascading on delete)
   - `product_name` (string, snapshot)
   - `quantity` (integer, >0)
   - `unit_price` (integer, VND, snapshot at time of order)
 
+**Important**: `product_id` is NOT a cascading foreign key. When a product is deleted:
+- Orders retain their line items with snapshots (name, price)
+- Order history and totals never change
+- Cancelled orders skip restock for deleted product lines
+
 ### 3.4 Business Rules
 
 #### 3.4.1 Condition Grades
-- **A (Như mới / Like new)**: Minimal to no cosmetic wear
-- **B (Trầy nhẹ / Light wear)**: Minor cosmetic wear, fully functional
-- **C (Trầy rõ / Visible wear)**: Visible cosmetic wear, fully functional
-- **Parts (Lấy linh kiện / For parts)**: Not fully functional, sold for components
+**Definitions** (shown on product page and in badge tooltips):
+- **A (Như mới)**: Gần như không có dấu hiệu sử dụng, mọi chức năng hoạt động tốt.
+- **B (Trầy nhẹ)**: Có vài vết xước nhỏ, khó thấy khi dùng, mọi chức năng hoạt động tốt.
+- **C (Trầy rõ)**: Có vết trầy hoặc cấn thấy rõ, mọi chức năng hoạt động tốt.
+- **Parts (Lấy linh kiện)**: Có bộ phận hỏng, chỉ bán để lấy linh kiện, không bảo đảm hoạt động.
 
 **Badge Colors**:
 - A: Sea Green (#06D6A0)
 - B: Marigold (#FFC145)
 - C: Coral (#F78C6B)
 - Parts: Raspberry (#EF476F)
+
+**Display**:
+- Product page: Full grade name and description
+- Badge tooltips: Grade name and description
+- Product grid: Badge with tooltip
 
 #### 3.4.2 Battery Health
 - **Applicable to**: Laptops, phones, tablets only
@@ -346,10 +363,22 @@ A local web application with two distinct areas:
 - Module must have pytest tests covering all cases
 
 #### 3.4.5 Order Status Workflow
-- **New**: Initial status when order placed
-- **Shipping**: Order dispatched
-- **Completed**: Order delivered
-- **Cancelled**: Order cancelled (restocks items)
+**Status Transitions** (enforced by backend):
+- **New** → Can transition to: Shipping, Cancelled
+- **Shipping** → Can transition to: Completed, Cancelled
+- **Completed** → Final state, no transitions allowed
+- **Cancelled** → Final state, no transitions allowed
+
+**Restock on Cancellation**:
+- Moving to Cancelled restocks items exactly once
+- Restock happens in same transaction as status change
+- If product was deleted, skip restock for that line
+- API refuses transitions out of Completed or Cancelled states
+
+**Implementation**:
+- Rules must be in same backend module as stock rules
+- Module must have pytest tests covering all transition scenarios
+- Tests must cover: valid transitions, invalid transitions, restock logic, deleted product handling
 
 #### 3.4.6 Money Formatting
 - **Currency**: Vietnamese Dong (VND)
@@ -744,81 +773,125 @@ From seed data:
 
 ## 7. Implementation Order
 
-Per user direction, implement in this sequence:
+Per user direction, implement in this sequence with clear commit points:
 
-1. **Project Skeleton**
-   - Root package.json with all 4 npm commands working
-   - Backend structure (FastAPI, SQLAlchemy, database)
-   - Frontend structure (React, TypeScript, Vite)
-   - Seed data loading
-   - Basic routing
+**IMPORTANT**: SEO fundamentals (URL structure, semantic HTML, landmarks, h1, image sizing) are built in from the start (steps 1-3), not retrofitted at the end.
 
-2. **Home Page**
-   - Product grid
-   - Search functionality
-   - Category filter (links to category pages)
-   - Grade filter
-   - Sort functionality
-   - Basic styling per brand
+### Step 1: Project Skeleton
+- Root package.json with all 4 npm commands working
+- Backend structure (FastAPI, SQLAlchemy, database)
+- Order code generation (TO-XXXXXX format)
+- Frontend structure (React, TypeScript, Vite)
+- Seed data loading
+- Basic routing with Vietnamese paths
+- html lang="vi", semantic landmarks (header, nav, main, footer)
+- **Commit point**: "Project skeleton with working commands"
 
-3. **Product Page**
-   - URL routing with slug handling
-   - Product display
-   - Add to cart (backend integration)
-   - Breadcrumbs
+### Step 2: Home Page
+- Product grid with semantic list markup
+- Real links with href (not click handlers on divs)
+- Fixed image sizes (width/height or aspect-ratio)
+- One h1 per page
+- Search functionality (query parameter)
+- Category filter as real links to /danh-muc/<slug> pages
+- Grade filter (query parameter)
+- Sort functionality (query parameter)
+- Basic styling per brand (Instrument Sans, colors, spacing)
+- **Commit point**: "Home page with search, filters, sort"
 
-4. **Cart**
-   - Cart icon in header
-   - Cart page with items
-   - Quantity adjustments
-   - Remove items
-   - Subtotal/shipping/total
-   - Persistence (zustand)
+### Step 3: Category Landing Pages & Product Page
+**Category Pages** (/danh-muc/laptop, /danh-muc/dien-thoai, etc.):
+- Each with unique h1 and filtered products
+- Semantic HTML and landmarks
 
-5. **Checkout**
-   - Form with validation
-   - Order creation
-   - Stock update
-   - Confirmation page
+**Product Page** (/san-pham/<id>-<slug>):
+- URL routing with slug validation/redirect
+- Fixed image size (eager loading, fetchpriority="high")
+- One h1 (product name)
+- Full grade descriptions and tooltips
+- Battery with label (Tốt/Khá/Đã chai)
+- Add to cart (backend integration)
+- Breadcrumbs as semantic nav with aria-label
+- Alt text on images
+- **Commit point**: "Category pages and product page"
 
-6. **Admin Products**
-   - Product table
-   - Add product
-   - Edit product
-   - Delete product with confirmation
+### Step 4: Cart
+- Cart icon in header with count
+- Cart page (/gio-hang) with items
+- Quantity adjustments
+- Remove items (checks for deleted products, notifies user)
+- Subtotal/shipping/total
+- Free shipping progress bar
+- Persistence (zustand with persist middleware)
+- **Commit point**: "Shopping cart with persistence"
 
-7. **Admin Orders**
-   - Order table
-   - Order details
-   - Status changes
-   - Cancelled restock
+### Step 5: Checkout & Confirmation
+- Checkout form (/thanh-toan) with validation (phone, email)
+- Order creation with random code generation (TO-XXXXXX)
+- Stock update
+- Order status rules module with pytest tests
+- Confirmation page (/don-hang/<code>) showing code, items, total only
+- **Commit point**: "Checkout and order creation"
 
-8. **Extras**
-   - Order lookup
-   - Admin overview
-   - Category landing pages
+### Step 6: Admin Products
+- Product table (/admin/san-pham)
+- Add product
+- Edit product
+- Delete product with confirmation
+- Handles deletion of products in past orders (snapshot preservation)
+- **Commit point**: "Admin product management"
 
-9. **Motion Polish**
-   - All animations per spec
-   - ViewTransition
-   - Reduced motion handling
+### Step 7: Admin Orders
+- Order table (/admin/don-hang, newest first)
+- Order details
+- Status changes with validation (New→Shipping/Cancelled, etc.)
+- Cancelled restock (handles deleted products)
+- Final status enforcement (Completed/Cancelled)
+- **Commit point**: "Admin order management"
 
-10. **Compare Feature**
-    - Selection UI
-    - Comparison tray
-    - Side-by-side display
+### Step 8: Extras
+- Order lookup (/tra-cuu-don-hang) showing code, date, total, status
+- Admin overview (/admin) with revenue, order count, low stock list
+- **Commit point**: "Order lookup and admin overview"
 
-11. **SEO**
-    - Metadata components
-    - Structured data
-    - robots.txt and sitemap.xml
-    - Semantic HTML review
+### Step 9: Motion Polish
+- All animations per spec using motion/react
+- React 19 ViewTransition for page transitions
+- Staggered grid entry, layout animations
+- Battery bar fill and count-up
+- Cart animations
+- Admin animations
+- Loading skeletons
+- MotionConfig reducedMotion="user"
+- Playwright config reducedMotion: 'reduce'
+- **Commit point**: "Animation and motion design"
 
-12. **Final Testing & Polish**
-    - All pytest and Vitest tests
-    - E2E test
-    - Lighthouse audits
-    - Browser console check
+### Step 10: Compare Feature
+- Selection UI on product cards
+- Comparison tray (slide-up)
+- Side-by-side display (up to 3 devices)
+- Grade, battery, price, stock comparison
+- **Commit point**: "Compare feature"
+
+### Step 11: SEO Metadata & Crawl Control
+- React 19 metadata (title, meta, link) per page
+- Canonical links
+- Open Graph tags (og:*, twitter:card)
+- JSON-LD structured data module with Vitest test
+- robots.txt endpoint with pytest test
+- sitemap.xml endpoint with pytest test
+- Vite proxy configuration
+- Noindex on appropriate pages
+- **Commit point**: "SEO metadata and crawl control"
+
+### Step 12: Final Testing & Polish
+- All pytest tests (shipping, stock, order status, sitemap, robots.txt)
+- All Vitest tests (structured data, components)
+- E2E test (complete order flow)
+- Lighthouse audits (SEO 95+, A11y 90+)
+- Browser console check (no errors/warnings)
+- Verify all 47 success criteria
+- **Commit point**: "Final tests and polish"
 
 ---
 
