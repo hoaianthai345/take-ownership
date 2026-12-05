@@ -1,0 +1,14 @@
+/* Shared surfaces and type, after Sundew's utilities, on the BTC brand: panels have no outline. */
+@utility panel { @apply rounded-3xl bg-panel; }
+@utility pill { @apply inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors duration-150; }
+@utility btn-primary { @apply pill h-12 bg-sea px-6 text-[0.875rem] text-midnight hover:bg-[#05c493] disabled:bg-track disabled:text-muted; }
+@utility btn-dark { @apply pill h-12 bg-midnight px-6 text-[0.875rem] text-white hover:bg-[#0a4c61] disabled:bg-track disabled:text-muted; }
+@utility btn-light { @apply pill h-12 bg-white px-6 text-[0.875rem] text-midnight hover:bg-page; }
+@utility btn-ghost { @apply pill h-12 px-6 text-[0.875rem] text-midnight ring-1 ring-midnight/30 ring-inset hover:bg-midnight/5; }
+@utility eyebrow { @apply text-[0.6875rem] font-semibold tracking-[0.06em] uppercase text-muted; }
+@utility page-title { @apply text-2xl font-semibold tracking-[-0.02em] text-midnight; }
+@utility num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+@utility field { @apply h-12 w-full rounded-full bg-page px-5 text-base text-midnight outline-none placeholder:text-muted/70 focus:ring-2 focus:ring-midnight; }
+@utility field-error { @apply ring-2 ring-raspberry-ink; }
+@utility tile { @apply grid place-items-center overflow-hidden bg-page; }
+@utility tile-img { @apply h-full w-full object-contain mix-blend-multiply; }

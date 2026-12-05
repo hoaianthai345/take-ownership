@@ -1,0 +1,28 @@
+/* Brand from docs/BRAND.md. Contrast checked (ui-spec §2): small coloured text uses the *-ink
+   variants (>= 4.5:1 on white); white text sits on cerulean-ink / raspberry-ink, never on the
+   original Cerulean (3.96:1) or Raspberry (3.62:1). */
+@theme {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, Menlo, monospace;
+
+  --color-sea: #06d6a0;
+  --color-marigold: #ffc145;
+  --color-coral: #f78c6b;
+  --color-cerulean: #118ab2;
+  --color-raspberry: #ef476f;
+  --color-midnight: #073b4c;
+  --color-seamist: #cdd8db;
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+  --color-track: #e3eaec;
+  --color-muted: #4e6b76;
+
+  --color-sea-ink: #038664;
+  --color-marigold-ink: #936f28;
+  --color-coral-ink: #ac614a;
+  --color-cerulean-ink: #0f80a5;
+  --color-raspberry-ink: #d23e61;
+
+  --ease-out-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
+}

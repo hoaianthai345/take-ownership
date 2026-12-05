@@ -1,0 +1,13 @@
+/* <= 800ms, ease-out, once; all off under reduced motion (ui-spec §7). */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 0.6s var(--ease-out-soft) calc(var(--i, 0) * 40ms) backwards; }
+  .grow-x { transform-origin: left; animation: grow-x 0.6s var(--ease-out-soft) 0.1s backwards; }
+  .bump { animation: bump 0.3s var(--ease-out-soft); }
+  .toast-in { animation: toast-in 0.3s var(--ease-out-soft); }
+  .tile:hover .tile-img, .group:hover .tile-img { transform: scale(1.03); }
+  .tile-img { transition: transform 0.2s var(--ease-out-soft); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes bump { 50% { transform: scale(1.2); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
