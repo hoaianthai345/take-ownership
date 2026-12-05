@@ -21,14 +21,17 @@ export default function Checkout() {
   const navigate = useNavigate();
   const { data: quote } = useQuote();
   const [failure, setFailure] = useState("");
+  const [placed, setPlaced] = useState(false);
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<Customer>({ mode: "onTouched" });
-  if (!cart.lines.length) return <Navigate to="/gio-hang" replace />;
+  // After a successful order the cart is emptied; don't bounce to the empty cart on the way out.
+  if (!cart.lines.length && !placed) return <Navigate to="/gio-hang" replace />;
 
   const submit = handleSubmit(async (customer) => {
     setFailure("");
     try {
       const order = await api.placeOrder(customer, cart.lines);
       sessionStorage.setItem("last-order", JSON.stringify(order));
+      setPlaced(true);
       cart.clear();
       qc.invalidateQueries();
       navigate(`/don-hang/${order.code}`, { replace: true });
