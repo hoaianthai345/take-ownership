@@ -11,4 +11,4 @@
 @utility field { @apply h-12 w-full rounded-full bg-page px-5 text-base text-midnight outline-none placeholder:text-muted/70 focus:ring-2 focus:ring-midnight; }
 @utility field-error { @apply ring-2 ring-raspberry-ink; }
 @utility tile { @apply grid place-items-center overflow-hidden bg-page; }
-@utility tile-img { @apply h-full w-full object-contain mix-blend-multiply; }
+@utility tile-img { @apply h-full w-full object-cover; }

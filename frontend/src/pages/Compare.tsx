@@ -53,7 +53,7 @@ export default function Compare() {
         {ps.map((p) => (
           <div key={p.id} className="panel relative p-4">
             <button onClick={() => toggle(p.id)} className="absolute top-3 right-3 z-10 grid size-8 place-items-center rounded-full bg-white text-muted hover:text-midnight" aria-label={`Bỏ ${p.name}`}><X size={16} /></button>
-            <ProductImage image={p.image} name={p.name} id={`cmp-${p.id}`} className="aspect-[4/3] rounded-2xl" />
+            <ProductImage image={p.image} name={p.name} id={`cmp-${p.id}`} className="aspect-square rounded-2xl" />
             <Link to={`/san-pham/${p.id}`} className="mt-3 block text-lg font-semibold hover:underline">{p.name}</Link>
           </div>
         ))}

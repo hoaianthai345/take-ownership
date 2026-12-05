@@ -32,8 +32,8 @@ export default function ProductPage() {
   return (
     <main className="mx-auto max-w-[1360px] px-6 pt-8 pb-24 lg:px-10">
       <Link to="/" className="inline-flex items-center gap-2 text-[0.875rem] font-medium text-muted hover:text-midnight"><ArrowLeft size={16} /> Cửa hàng</Link>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[7fr_5fr]">
-        <ProductImage image={p.image} name={p.name} id={p.id} soldOut={soldOut} className="aspect-[4/3] rounded-[2rem] bg-white" />
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[6fr_5fr]">
+        <ProductImage image={p.image} name={p.name} id={p.id} soldOut={soldOut} className="aspect-square rounded-[2rem] lg:sticky lg:top-4" priority />
         <div className="flex flex-col gap-4">
           <div>
             <p className="eyebrow">{category}</p>

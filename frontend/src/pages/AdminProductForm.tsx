@@ -76,7 +76,7 @@ export default function AdminProductForm() {
             {meta?.images.map((img) => (
               <button type="button" key={img} onClick={() => setValue("image", img)} aria-pressed={image === img} aria-label={img}
                 className={`tile relative aspect-square rounded-2xl ${image === img ? "ring-2 ring-midnight" : ""}`}>
-                <img src={`/${img}`} alt="" className="tile-img p-2" />
+                <img src={`/${img}`} alt="" className="tile-img" />
                 {image === img && <span className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-midnight text-sea"><Check size={12} /></span>}
               </button>
             ))}

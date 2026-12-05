@@ -60,7 +60,7 @@ function Hero({ all }: { all: Product[] }) {
                 <span className="eyebrow">Phiếu tình trạng</span>
                 <span className="num text-[0.6875rem] text-muted">#{star.id.toUpperCase()}</span>
               </div>
-              <ProductImage image={star.image} name={star.name} id={`hero-${star.id}`} className="aspect-[4/3] rounded-2xl" />
+              <ProductImage image={star.image} name={star.name} id={`hero-${star.id}`} className="aspect-[4/3] rounded-2xl" priority />
               <div className="px-2 pt-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-semibold">{star.name}</h2>

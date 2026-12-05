@@ -25,7 +25,7 @@ export function ProductCard({ p, i = 0 }: { p: Product; i?: number }) {
     <article className="rise group relative flex flex-col rounded-3xl bg-white p-3" style={{ "--i": i } as React.CSSProperties} data-testid="product-card">
       <Link to={`/san-pham/${p.id}`} onClick={open} className="flex flex-1 flex-col">
         <div className="relative">
-          <ProductImage image={p.image} name={p.name} id={p.id} soldOut={soldOut} className="aspect-[4/3] rounded-2xl" />
+          <ProductImage image={p.image} name={p.name} id={p.id} soldOut={soldOut} className="aspect-square rounded-2xl" />
           {soldOut && (
             <span className="absolute top-3 left-3 rounded-full bg-raspberry-ink px-3 py-1 text-[0.8125rem] font-semibold text-white">
               Hết hàng
