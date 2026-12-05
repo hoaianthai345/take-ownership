@@ -10,7 +10,7 @@ export default defineConfig({
   server: {
     port: Number(process.env.WEB_PORT ?? 5173),
     strictPort: true,
-    proxy: { "/api": target, "/images": target },
+    proxy: { "/api": { target, ws: true }, "/images": target },
   },
   test: { environment: "jsdom", include: ["tests/**/*.test.{ts,tsx}"] },
 });

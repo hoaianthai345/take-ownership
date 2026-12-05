@@ -11,3 +11,9 @@
 @keyframes grow-x { from { transform: scaleX(0); } }
 @keyframes bump { 50% { transform: scale(1.2); } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .talk { animation: talk 0.9s var(--ease-out-soft) infinite alternate; }
+  .scan { background: linear-gradient(to bottom, transparent 0 45%, rgb(6 214 160 / 0.55) 50%, transparent 55% 100%); background-size: 100% 200%; animation: scan 1.4s linear infinite; }
+}
+@keyframes talk { to { transform: scale(1.06); box-shadow: 0 0 0 18px rgb(6 214 160 / 0.18); } }
+@keyframes scan { from { background-position: 0 100%; } to { background-position: 0 -100%; } }
