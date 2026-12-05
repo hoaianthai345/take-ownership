@@ -152,20 +152,29 @@ def validate_stock_availability(product_id: str, requested_quantity: int) -> dic
 3. Product with stock 5, request 6 → Not available (over stock)
 4. Product with stock 0, request 1 → Not available (sold out)
 5. Product doesn't exist, request 1 → Not available (product not found)
-6. Product with stock 3, request 0 → Available (but frontend prevents 0 quantity)
+6. Product with stock 3, request 0 → API rejects with 422 (Pydantic validation, quantity must be >= 1)
+7. Product with stock 3, request 1.5 → API rejects with 422 (Pydantic validation, quantity must be integer)
+
+**Pydantic Validation** (backend API):
+- `quantity` field: `int = Field(ge=1)` (must be integer >= 1)
+- Applies to: POST /api/cart/add, POST /api/cart/quote, POST /api/orders
 
 ### Rule: Stock Decrease on Order
 
-**Business Rule**: When an order is placed with status "New", decrease stock for all order items.
+**Business Rule**: When an order is placed with status "New", decrease stock for all order items atomically using conditional updates.
 
-**Update Function**:
+**Update Function** (SQLAlchemy Core):
 ```python
-def decrease_stock_for_order(order_items: list[dict]) -> dict:
+from sqlalchemy import update
+
+def decrease_stock_for_order(conn, order_items: list[dict]) -> dict:
     """
-    Decrease stock for all items in an order.
+    Atomically decrease stock for all items in an order.
     Must be called in a database transaction with order creation.
+    Uses conditional UPDATE to prevent race conditions.
     
     Args:
+        conn: Database connection (transaction)
         order_items: List of dicts with product_id and quantity
     
     Returns:
@@ -184,19 +193,33 @@ def decrease_stock_for_order(order_items: list[dict]) -> dict:
         product_id = item["product_id"]
         quantity = item["quantity"]
         
-        # Validate stock availability
-        validation = validate_stock_availability(product_id, quantity)
-        if not validation["is_available"]:
-            errors.append({
-                "product_id": product_id,
-                "message": validation["error_message"]
-            })
+        # Atomic conditional update: only decrease if stock >= quantity
+        result = conn.execute(
+            update(products)
+            .where(products.c.id == product_id)
+            .where(products.c.stock >= quantity)
+            .values(stock=products.c.stock - quantity)
+        )
+        
+        # rowcount 0 means insufficient stock or product doesn't exist
+        if result.rowcount == 0:
+            # Check if product exists
+            product = conn.execute(
+                select(products).where(products.c.id == product_id)
+            ).fetchone()
+            
+            if product is None:
+                errors.append({
+                    "product_id": product_id,
+                    "message": "Sản phẩm không tồn tại"
+                })
+            else:
+                errors.append({
+                    "product_id": product_id,
+                    "message": f"Chỉ còn {product.stock} sản phẩm trong kho"
+                })
             continue
         
-        # Decrease stock
-        product = get_product_by_id(product_id)
-        new_stock = product.stock - quantity
-        update_product_stock(product_id, new_stock)
         updated_products.append(product_id)
     
     if errors:
@@ -214,7 +237,8 @@ def decrease_stock_for_order(order_items: list[dict]) -> dict:
 1. Order with 2 items, sufficient stock → Stock decreased for both
 2. Order with 2 items, insufficient stock for one → Transaction rolled back, no stock change
 3. Order with item at exact stock → Stock becomes 0
-4. Multiple simultaneous orders → Race condition prevented by transaction
+4. **Race condition test**: Two orders racing for last unit → Exactly one succeeds, stock ends at 0
+5. Product deleted during order → Error, transaction rolled back
 
 ### Rule: Stock Display
 
@@ -274,7 +298,89 @@ Completed      → (none - final state)
 Cancelled      → (none - final state)
 ```
 
-**Validation Function**:
+**Atomic Status Update Function** (SQLAlchemy Core):
+```python
+from sqlalchemy import update
+
+def update_order_status(conn, order_code: str, new_status: str) -> dict:
+    """
+    Atomically update order status with transition validation.
+    Uses conditional UPDATE to enforce valid transitions and prevent races.
+    
+    Args:
+        conn: Database connection (transaction)
+        order_code: Order code
+        new_status: Requested new status
+    
+    Returns:
+        dict with:
+        - success: bool
+        - old_status: str (if successful)
+        - error_message: str (Vietnamese, if invalid)
+    """
+    # Define allowed transitions
+    ALLOWED_TRANSITIONS = {
+        "New": ["Shipping", "Cancelled"],
+        "Shipping": ["Completed", "Cancelled"],
+        "Completed": [],
+        "Cancelled": []
+    }
+    
+    # Determine which statuses can transition to new_status
+    allowed_from = [
+        status for status, allowed in ALLOWED_TRANSITIONS.items()
+        if new_status in allowed
+    ]
+    
+    if not allowed_from:
+        return {
+            "success": False,
+            "error_message": f"Trạng thái {new_status} không hợp lệ"
+        }
+    
+    # Atomic conditional update: only update if current status allows transition
+    result = conn.execute(
+        update(orders)
+        .where(orders.c.order_code == order_code)
+        .where(orders.c.status.in_(allowed_from))
+        .values(status=new_status, updated_at=func.now())
+        .returning(orders.c.status)  # Return old status
+    )
+    
+    row = result.fetchone()
+    
+    if row is None:
+        # Either order doesn't exist or transition not allowed
+        order = conn.execute(
+            select(orders).where(orders.c.order_code == order_code)
+        ).fetchone()
+        
+        if order is None:
+            return {
+                "success": False,
+                "error_message": "Đơn hàng không tồn tại"
+            }
+        
+        # Order exists but transition not allowed
+        if not ALLOWED_TRANSITIONS[order.status]:
+            return {
+                "success": False,
+                "error_message": f"Không thể thay đổi đơn hàng ở trạng thái {order.status}"
+            }
+        else:
+            return {
+                "success": False,
+                "error_message": f"Không thể chuyển từ {order.status} sang {new_status}"
+            }
+    
+    return {
+        "success": True,
+        "old_status": row.status,
+        "error_message": None
+    }
+```
+
+**Validation Function** (kept for reference):
 ```python
 def validate_status_transition(current_status: str, new_status: str) -> dict:
     """
@@ -340,16 +446,20 @@ def validate_status_transition(current_status: str, new_status: str) -> dict:
 
 ### Rule: Restock on Cancellation
 
-**Business Rule**: When an order is moved to "Cancelled", restore stock for all order items exactly once, in the same transaction. Skip restocking for deleted products.
+**Business Rule**: When an order is moved to "Cancelled", restore stock for all order items exactly once, in the same transaction. Skip restocking for deleted products. Uses atomic conditional status update to prevent duplicate restock.
 
-**Restock Function**:
+**Restock Function** (SQLAlchemy Core):
 ```python
-def restock_cancelled_order(order_id: int) -> dict:
+from sqlalchemy import update
+
+def restock_cancelled_order(conn, order_id: int) -> dict:
     """
-    Restore stock for cancelled order items.
+    Atomically restore stock for cancelled order items.
     Must be called in same transaction as status change.
+    Uses conditional UPDATE to skip deleted products.
     
     Args:
+        conn: Database connection (transaction)
         order_id: Order identifier
     
     Returns:
@@ -358,7 +468,10 @@ def restock_cancelled_order(order_id: int) -> dict:
         - restocked_items: list of product_ids restocked
         - skipped_items: list of product_ids skipped (deleted products)
     """
-    order_items = get_order_items(order_id)
+    order_items = conn.execute(
+        select(order_items_table).where(order_items_table.c.order_id == order_id)
+    ).fetchall()
+    
     restocked_items = []
     skipped_items = []
     
@@ -366,17 +479,19 @@ def restock_cancelled_order(order_id: int) -> dict:
         product_id = item.product_id
         quantity = item.quantity
         
-        # Check if product still exists
-        product = get_product_by_id(product_id)
-        if product is None:
+        # Atomic conditional update: only increase if product exists
+        # This skips deleted products automatically (rowcount will be 0)
+        result = conn.execute(
+            update(products)
+            .where(products.c.id == product_id)
+            .values(stock=products.c.stock + quantity)
+        )
+        
+        if result.rowcount == 0:
             # Product was deleted, skip restocking
             skipped_items.append(product_id)
-            continue
-        
-        # Restore stock
-        new_stock = product.stock + quantity
-        update_product_stock(product_id, new_stock)
-        restocked_items.append(product_id)
+        else:
+            restocked_items.append(product_id)
     
     return {
         "success": True,
@@ -389,7 +504,7 @@ def restock_cancelled_order(order_id: int) -> dict:
 1. Cancel order with 2 items, both products exist → Both restocked
 2. Cancel order with 2 items, one product deleted → One restocked, one skipped
 3. Cancel order with all deleted products → All skipped, no errors
-4. Cancel order twice → Second cancel fails (already in Cancelled state)
+4. **Idempotency test**: Cancel order twice (two simultaneous clicks) → Restock happens exactly once
 5. Order with item quantity 3, product stock 5 → After cancel, stock is 8
 
 **Transaction Requirements**:

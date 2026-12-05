@@ -164,16 +164,21 @@ Customer proceeds to checkout
 - Return validated cart + totals
 
 **Step 2: Display Cart**
+- Send cart items to POST /api/cart/quote
+- Backend returns quote with:
+  - Lines: product_id, name, image, unit_price, quantity, line_total, available_stock, notice
+  - Subtotal, shipping, total, amount_to_free_shipping
 - For each line item:
-  - Product photo, name
-  - Unit price (from product, not snapshot yet)
+  - Product photo, name (from quote, not persisted cart)
+  - Unit price (from quote)
   - Quantity with +/- controls
-  - Line total (unit_price × quantity)
-  - Remove button
-- Subtotal (sum of line totals)
-- Shipping fee (from shipping rules module)
-- Free shipping progress bar
-- Total (subtotal + shipping)
+  - Line total (from quote)
+  - Remove button (no confirmation, immediate collapse)
+- Subtotal (from quote)
+- Shipping fee (from quote)
+- Free shipping progress bar (from quote.amount_to_free_shipping)
+- Total (from quote)
+- **Frontend never calculates money**: All prices come from backend
 
 **Step 3: Quantity Adjustments**
 - Customer clicks +/- or enters quantity
@@ -184,10 +189,10 @@ Customer proceeds to checkout
 
 **Step 4: Remove Item**
 - Customer clicks remove
-- Confirm (optional, for better UX)
-- Remove from cart
-- Recalculate totals
-- Smooth collapse animation
+- No confirmation dialog (immediate action)
+- Remove from cart (zustand)
+- Line collapses smoothly (AnimatePresence)
+- Next quote request will return updated totals
 
 **Step 5: Proceed to Checkout**
 - Button enabled if cart has items
@@ -264,29 +269,35 @@ Navigate to /don-hang/<code>
 ```json
 POST /api/orders
 {
-  "customer_name": "Nguyễn Văn A",
-  "customer_phone": "0901234567",
-  "customer_email": "user@example.com",
-  "delivery_address": "123 Lê Lợi, Q1, TP.HCM",
+  "customer_name": "Nguyễn Văn A",  // trimmed, required
+  "customer_phone": "0901234567",    // trimmed, 10 digits starting with 0
+  "customer_email": "user@example.com",  // trimmed, valid format
+  "delivery_address": "123 Lê Lợi, Q1, TP.HCM",  // trimmed, required (no min length)
   "items": [
-    {"product_id": "d01", "quantity": 2},
+    {"product_id": "d01", "quantity": 2},  // quantity >= 1, integer (Pydantic validates)
     {"product_id": "d04", "quantity": 1}
   ]
 }
 ```
 
-**Step 4: Backend Order Creation** (single transaction)
-1. Validate all items have stock (stock rules module)
-2. Generate unique order code (TO-XXXXXX)
-3. Create order record:
-   - Calculate subtotal (sum of item prices × quantities)
-   - Calculate shipping (shipping rules module)
-   - Calculate total
-   - Set status = "New"
-4. Create order_items records (snapshot product_name and unit_price)
-5. Decrease stock for all items (stock rules module)
-6. Commit transaction
-7. Return order code
+**Pydantic Validation**:
+- `quantity` must be integer >= 1 (422 if not)
+- Empty fields after trim rejected (422)
+
+**Step 4: Backend Order Creation** (single atomic transaction)
+1. Generate unique order code (TO-XXXXXX)
+2. Fetch current prices for all items
+3. Calculate subtotal, shipping (shipping rules module), total
+4. Create order record (status = "New")
+5. Create order_items records (snapshot product_name and unit_price)
+6. **Atomically decrease stock** using conditional updates:
+   - For each item: `UPDATE products SET stock = stock - qty WHERE id = pid AND stock >= qty`
+   - If rowcount = 0: insufficient stock, rollback entire transaction
+   - CHECK(stock >= 0) is backstop only
+7. Commit transaction
+8. Return order code
+
+**Race Condition Handling**: Two orders for last unit → exactly one succeeds, stock ends at 0
 
 **Step 5: Navigate to Confirmation**
 - Clear cart (zustand)
@@ -571,16 +582,21 @@ Success message
 - Customer info (name, phone, email, address)
 - Status dropdown (admin can change)
 
-**Change Status**:
+**Change Status** (atomic):
 1. Admin selects new status from dropdown
 2. Frontend sends update request
-3. Backend validates transition (order status rules module)
-4. If valid:
-   - Update order.status
-   - Update order.updated_at
-   - If new status = Cancelled: restock items (same transaction)
-5. Return success/error
-6. Frontend updates UI
+3. **Backend atomically updates status**:
+   - `UPDATE orders SET status = :new WHERE code = :code AND status IN (:allowed_from)`
+   - If rowcount = 0: transition not allowed or already occurred
+4. If update succeeded AND new status = Cancelled:
+   - **Atomically restock items** in same transaction:
+   - For each item: `UPDATE products SET stock = stock + qty WHERE id = pid`
+   - Skip deleted products (rowcount will be 0)
+5. Commit transaction
+6. Return success/error
+7. Frontend updates UI
+
+**Idempotency**: Two simultaneous cancels → restock happens exactly once (conditional update prevents second)
 
 **Status Validation**:
 - Use order_status rules module

@@ -50,7 +50,7 @@ Represents refurbished devices and accessories available for purchase.
 - INDEX on `updated_at` (for sitemap lastmod)
 
 ### Constraints
-- `stock` CHECK(stock >= 0)
+- `stock` CHECK(stock >= 0) - Backstop only; application uses atomic conditional updates
 - `battery` CHECK(battery IS NULL OR (battery >= 0 AND battery <= 100))
 - `category` CHECK(category IN ('laptop', 'dien-thoai', 'may-tinh-bang', 'phu-kien'))
 - `grade` CHECK(grade IN ('A', 'B', 'C', 'Parts'))
@@ -58,7 +58,8 @@ Represents refurbished devices and accessories available for purchase.
 ### Business Rules
 - Battery is required for laptops, phones, tablets (enforced in application logic)
 - Battery is NULL for accessories
-- Stock cannot be negative
+- Stock cannot be negative (CHECK constraint as backstop, atomic updates in application)
+- Stock updates use atomic conditional SQL: `UPDATE ... WHERE stock >= quantity`
 - Price is always in VND (integer, no decimals)
 - Deletion does not cascade to order_items (snapshot preservation)
 
@@ -114,6 +115,14 @@ Represents a customer order with delivery information and status tracking.
 - **Shipping** → Completed, Cancelled
 - **Completed** → (final state, no transitions)
 - **Cancelled** → (final state, no transitions)
+
+**Atomic Status Updates**: Status changes use conditional SQL:
+```sql
+UPDATE orders 
+SET status = :new_status, updated_at = CURRENT_TIMESTAMP
+WHERE order_code = :code AND status IN (:allowed_from_statuses)
+```
+Rowcount 0 means transition not allowed or already occurred (idempotent).
 
 ---
 

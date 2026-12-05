@@ -175,13 +175,14 @@ export default function ProductPage() {
       <Header />
       <Breadcrumbs />
       <article>
-        <img
-          src={product.image}
-          alt={`${product.name}, loại ${product.grade}`}
-          loading="eager"
-          fetchPriority="high"
-          style={{ viewTransitionName: `product-${id}` }}
-        />
+        <ViewTransition name={`product-${id}`}>
+          <img
+            src={product.image}
+            alt={`${product.name}, loại ${product.grade}`}
+            loading="eager"
+            fetchPriority="high"
+          />
+        </ViewTransition>
         <h1>{product.name}</h1>
         <GradeBadge grade={product.grade} showDescription />
         <BatteryDisplay battery={product.battery} animated />
@@ -211,21 +212,34 @@ export default function ProductPage() {
 **Route**: `/gio-hang`
 
 **Responsibilities**:
-- Display cart items
+- Display cart items (from backend quote)
 - Quantity adjustments
-- Remove items
+- Remove items (no confirmation, immediate collapse)
 - Show totals and free shipping progress
-- Sync with backend
+- Get all prices from backend
 
 **Component Structure**:
 ```tsx
 export default function CartPage() {
-  const { items, updateQuantity, removeItem, syncCart } = useCart()
-  const { data: cartTotals } = useCartTotals(items)
+  const { items, updateQuantity, removeItem } = useCart()
+  const { data: quote, isLoading } = useCartQuote(items)
   
+  // Show notifications for removed/adjusted items
   useEffect(() => {
-    syncCart() // Validate with backend on mount
-  }, [])
+    if (quote?.lines) {
+      quote.lines.forEach(line => {
+        if (line.notice === 'removed') {
+          toast.error(`${line.name} đã bị xóa và đã được loại khỏi giỏ hàng`)
+          removeItem(line.product_id)
+        } else if (line.notice === 'adjusted') {
+          toast.warning(`${line.name}: Chỉ còn ${line.available_stock} sản phẩm`)
+          updateQuantity(line.product_id, line.available_stock)
+        }
+      })
+    }
+  }, [quote])
+  
+  if (isLoading) return <CartSkeleton />
   
   return (
     <main>
@@ -236,15 +250,15 @@ export default function CartPage() {
       ) : (
         <>
           <CartItemList
-            items={items}
+            lines={quote.lines}
             onUpdateQuantity={updateQuantity}
-            onRemove={removeItem}
+            onRemove={removeItem}  // No confirmation dialog
           />
           <CartSummary
-            subtotal={cartTotals.subtotal}
-            shipping={cartTotals.shipping}
-            total={cartTotals.total}
-            freeShippingProgress={cartTotals.freeShippingProgress}
+            subtotal={quote.subtotal}
+            shipping={quote.shipping}
+            total={quote.total}
+            amountToFreeShipping={quote.amount_to_free_shipping}
           />
           <CheckoutButton disabled={items.length === 0} />
         </>
@@ -257,28 +271,48 @@ export default function CartPage() {
 
 **State Management** (zustand):
 ```typescript
+interface CartItem {
+  product_id: string
+  quantity: number
+}
+
 interface CartStore {
-  items: CartItem[]
+  items: CartItem[]  // Only product_id and quantity, no prices
   addItem: (productId: string, quantity: number) => void
   updateQuantity: (productId: string, quantity: number) => void
   removeItem: (productId: string) => void
   clearCart: () => void
-  syncCart: () => Promise<void>
 }
 
 export const useCart = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
-      addItem: (productId, quantity) => { /* ... */ },
-      updateQuantity: (productId, quantity) => { /* ... */ },
-      removeItem: (productId) => { /* ... */ },
-      clearCart: () => set({ items: [] }),
-      syncCart: async () => {
-        const result = await api.post('/cart/sync', { items: get().items })
-        set({ items: result.validItems })
-        // Show notifications for removed/adjusted items
-      }
+      addItem: (productId, quantity) => {
+        const existing = get().items.find(item => item.product_id === productId)
+        if (existing) {
+          set({
+            items: get().items.map(item =>
+              item.product_id === productId
+                ? { ...item, quantity: item.quantity + quantity }
+                : item
+            )
+          })
+        } else {
+          set({ items: [...get().items, { product_id: productId, quantity }] })
+        }
+      },
+      updateQuantity: (productId, quantity) => {
+        set({
+          items: get().items.map(item =>
+            item.product_id === productId ? { ...item, quantity } : item
+          )
+        })
+      },
+      removeItem: (productId) => {
+        set({ items: get().items.filter(item => item.product_id !== productId) })
+      },
+      clearCart: () => set({ items: [] })
     }),
     {
       name: 'cart-storage',
@@ -287,6 +321,20 @@ export const useCart = create<CartStore>()(
   )
 )
 ```
+
+**Backend Cart Quote Endpoint** (POST /api/cart/quote):
+- Takes: `[{ product_id, quantity }]`
+- Returns:
+  - `lines`: Array of line items with:
+    - `product_id`, `name`, `image`, `unit_price`, `quantity`, `line_total`
+    - `available_stock`
+    - `notice`: "removed" | "adjusted" | null
+  - `subtotal`: number (VND)
+  - `shipping`: number (VND)
+  - `total`: number (VND)
+  - `amount_to_free_shipping`: number (VND, 0 if already free)
+
+**Frontend never calculates money**: All prices, totals, and shipping come from backend
 
 ---
 
@@ -362,12 +410,18 @@ export default function CheckoutPage() {
 **Validation Schema** (zod):
 ```typescript
 const checkoutSchema = z.object({
-  customerName: z.string().min(1, "Họ tên không được để trống").max(255),
-  customerPhone: z.string().regex(/^0\d{9}$/, "Số điện thoại phải có 10 chữ số và bắt đầu bằng 0"),
-  customerEmail: z.string().email("Email không đúng định dạng"),
-  deliveryAddress: z.string().min(10, "Địa chỉ phải có ít nhất 10 ký tự")
+  customerName: z.string().trim().min(1, "Họ tên không được để trống").max(255),
+  customerPhone: z.string().trim().regex(/^0\d{9}$/, "Số điện thoại phải có 10 chữ số và bắt đầu bằng 0"),
+  customerEmail: z.string().trim().email("Email không đúng định dạng"),
+  deliveryAddress: z.string().trim().min(1, "Địa chỉ không được để trống")
 })
 ```
+
+**Validation Rules**:
+- All fields required (empty string after trim shows error)
+- Phone: exactly 10 digits starting with 0
+- Email: valid format (name@domain.com)
+- Address: no minimum length, just not empty after trim
 
 ---
 
@@ -709,6 +763,8 @@ export function MoneyDisplay({ amount, className }: MoneyDisplayProps) {
 
 **Component**:
 ```tsx
+import { ViewTransition } from 'react'
+
 interface ProductCardProps {
   product: Product
   index: number
@@ -725,15 +781,16 @@ export function ProductCard({ product, index }: ProductCardProps) {
         to={`/san-pham/${product.id}-${generateSlug(product.name)}`}
         className="product-card"
       >
-        <img
-          src={product.image}
-          alt={`${product.name}, loại ${product.grade}`}
-          loading={index < 6 ? "eager" : "lazy"}
-          decoding="async"
-          width="300"
-          height="300"
-          style={{ viewTransitionName: `product-${product.id}` }}
-        />
+        <ViewTransition name={`product-${product.id}`}>
+          <img
+            src={product.image}
+            alt={`${product.name}, loại ${product.grade}`}
+            loading={index < 6 ? "eager" : "lazy"}
+            decoding="async"
+            width="300"
+            height="300"
+          />
+        </ViewTransition>
         <h2>{product.name}</h2>
         <GradeBadge grade={product.grade} />
         <BatteryDisplay battery={product.battery} />
@@ -744,6 +801,12 @@ export function ProductCard({ product, index }: ProductCardProps) {
   )
 }
 ```
+
+**ViewTransition Name Rules**:
+- Use React's ViewTransition component (import from 'react')
+- Same name on product card and product page
+- Each name appears only once on screen at a time
+- Cart thumbnails, mini cart, compare tray, admin thumbnails do NOT use ViewTransition names (would cause conflicts)
 
 ---
 
@@ -881,11 +944,11 @@ export function useProduct(id: string) {
   })
 }
 
-// Cart
-export function useCartTotals(items: CartItem[]) {
+// Cart Quote (backend is source of all money)
+export function useCartQuote(items: CartItem[]) {
   return useQuery({
-    queryKey: queryKeys.cartTotals(items),
-    queryFn: () => api.post('/cart/totals', { items }),
+    queryKey: queryKeys.cartQuote(items),
+    queryFn: () => api.post('/cart/quote', items),
     enabled: items.length > 0
   })
 }
@@ -894,10 +957,10 @@ export function useAddToCart() {
   const queryClient = useQueryClient()
   
   return useMutation({
-    mutationFn: (data: { productId: string, quantity: number }) =>
+    mutationFn: (data: { product_id: string, quantity: number }) =>
       api.post('/cart/add', data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cartTotals'] })
+      queryClient.invalidateQueries({ queryKey: ['cartQuote'] })
     }
   })
 }
@@ -943,14 +1006,21 @@ export function useUpdateOrderStatus() {
 
 ### ViewTransition Setup
 ```tsx
+import { ViewTransition } from 'react'
+
 // In product card
-<img style={{ viewTransitionName: `product-${product.id}` }} />
+<ViewTransition name={`product-${product.id}`}>
+  <img src={product.image} alt={...} />
+</ViewTransition>
 
 // In product page
-<img style={{ viewTransitionName: `product-${id}` }} />
+<ViewTransition name={`product-${id}`}>
+  <img src={product.image} alt={...} />
+</ViewTransition>
 
-// React Router setup (DO NOT use legacy viewTransition prop)
-// Just use React 19's built-in ViewTransition component
+// React Router setup: DO NOT use legacy viewTransition prop
+// Use React 19's ViewTransition component from 'react'
+// Each name appears only once on screen at a time
 ```
 
 ### Animation Variants

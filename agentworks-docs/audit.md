@@ -362,3 +362,110 @@ Timing: the event clock has not started; this is our team's own build. Keep the 
 **Approval Prompt**: Presenting functional design for review before proceeding to Implementation.
 
 ---
+
+## Functional Design Approval with Changes
+**Timestamp**: 2026-12-05T11:35:00Z
+**Stage**: DELIVER - Functional Design (approval gate)
+**Unit**: take-ownership-web-shop
+**User Message**: "Functional design approved, with six changes. Update the functional design documents with them, log the approval and the changes in audit.md, then start Implementation: write the implementation plan with checkboxes for the 12 steps and stop at its gate for our approval. Don't write code before that approval.
+
+1. Stock and status updates must be atomic, not read then write:
+   - Decrease stock with one conditional statement per line, in SQLAlchemy Core: update(products).where(products.c.id == pid, products.c.stock >= qty).values(stock=products.c.stock - qty), and treat rowcount 0 as insufficient stock, which rolls back the whole order. The CHECK(stock >= 0) stays as a backstop.
+   - Restock the same way: values(stock=products.c.stock + qty), skipping deleted products.
+   - Change status with a conditional update too: update(orders).where(orders.c.code == code, orders.c.status.in_(allowed_from)).values(status=new). Rowcount 0 means the move is not allowed or already happened, so the restock on Cancelled can never run twice, even with two clicks at once.
+   - pytest: two orders racing for the last unit, exactly one succeeds and stock ends at 0; two cancels of the same order restock once.
+
+2. The backend is the only source of money in the store. Add POST /api/cart/quote that takes [{product_id, quantity}] and returns each line (name, image, unit price, quantity, line total, available stock, or a removed or adjusted notice), subtotal, shipping, total and the amount left for free shipping. The cart page, the header mini cart and the checkout summary show only these values; the frontend never adds up money, it only formats it. The persisted cart holds product ids and quantities only.
+
+3. Photo morph: use React's ViewTransition component, imported from react, wrapping the photo on the product card and on the product page with the same name, product-<id>. Don't set view-transition-name styles by hand. Each name may be on screen only once at a time, so the cart, mini cart, compare tray and admin thumbnails don't use these names.
+
+4. Checkout fields: all four are required and trimmed; an empty field shows an error. Drop the minimum length of 10 for the address. Phone stays exactly 10 digits starting with 0, email stays name@domain.com.
+
+5. The API rejects a quantity below 1 or that is not an integer (Pydantic, 422) on add, quote and order. Change stock test scenario 6 to expect a rejection.
+
+6. Removing a cart line needs no confirmation dialog: the line collapses at once."
+
+**Agent Action**: Updated functional design documents with six changes:
+
+**Change 1 - Atomic Updates**:
+- Updated stock decrease to use conditional UPDATE with rowcount check
+- Updated restock to use conditional UPDATE skipping deleted products
+- Updated order status change to use conditional UPDATE enforcing valid transitions
+- Added race condition test: two orders for last unit
+- Added idempotency test: two cancels restock exactly once
+- Updated domain-entities.md: CHECK(stock >= 0) is backstop only
+
+**Change 2 - Backend Money Source**:
+- Added POST /api/cart/quote endpoint specification
+- Cart state stores only product_id and quantity (no prices)
+- Frontend never calculates money, only formats from backend
+- Updated CartPage, useCartQuote, useCart to use quote endpoint
+- Updated business-logic-model.md cart management flow
+
+**Change 3 - ViewTransition Component**:
+- Changed from style={{viewTransitionName}} to <ViewTransition name={...}> component
+- Import from 'react', not manual styles
+- Updated ProductCard and ProductPage components
+- Added rule: each name appears only once on screen (no cart/admin thumbnails)
+
+**Change 4 - Checkout Validation**:
+- All fields trim() and require non-empty after trim
+- Removed min length 10 from address
+- Phone still exactly 10 digits starting with 0
+- Email still valid format
+- Updated checkoutSchema in frontend-components.md
+
+**Change 5 - Quantity Validation**:
+- Pydantic validation: quantity Field(ge=1), must be integer
+- Applies to POST /api/cart/add, POST /api/cart/quote, POST /api/orders
+- Returns 422 if quantity < 1 or non-integer
+- Updated stock test scenario 6: expects 422 rejection
+- Added stock test scenario 7: float quantity expects 422 rejection
+
+**Change 6 - Remove Cart Line**:
+- No confirmation dialog
+- Immediate collapse with AnimatePresence
+- Updated CartPage component and business-logic-model.md
+
+**Approval Status**: Functional design approved with changes incorporated.
+
+**Next Action**: Creating Implementation plan with checkboxes for 12 steps.
+
+---
+
+## Implementation Stage - Planning
+**Timestamp**: 2026-12-05T11:40:00Z
+**Stage**: DELIVER - Implementation Part 1 (Planning)
+**Unit**: take-ownership-web-shop
+**Agent Action**: Created implementation plan with checkboxes for all 12 steps.
+
+**Plan Structure**:
+- Step 1: Project Skeleton (all 4 npm commands, backend/frontend setup, routing, test setup)
+- Step 2: Home Page (product grid, search, filters, sort, shared components, brand styling)
+- Step 3: Category Pages & Product Page (SEO-friendly URLs, ViewTransition setup, breadcrumbs)
+- Step 4: Cart (business rules module with pytest tests, cart quote endpoint, cart page)
+- Step 5: Checkout & Confirmation (atomic stock updates, order status rules with pytest tests, E2E test)
+- Step 6: Admin Products (CRUD with deletion handling)
+- Step 7: Admin Orders (atomic status changes with restock)
+- Step 8: Extras (order lookup, admin overview)
+- Step 9: Motion Polish (all animations per specification)
+- Step 10: Compare Feature (up to 3 devices side by side)
+- Step 11: SEO Metadata & Crawl Control (structured data with Vitest tests, robots.txt and sitemap.xml with pytest tests)
+- Step 12: Final Testing & Polish (Lighthouse audits, console check, 47 success criteria verification)
+
+**Key Planning Decisions**:
+- Tests with the code they test: shipping/stock tests in step 4, order status tests in step 5, E2E test in step 5
+- E2E test kept passing from step 5 onwards (verify no regression after each step)
+- Stop after each step: report changes, test status, wait for team commit
+- Backend is source of all money (cart quote endpoint)
+- Atomic updates using conditional SQL for stock and status
+- ViewTransition component from React (not manual styles)
+- All fields trimmed and validated
+- Pydantic validates quantity >= 1, integer
+- No confirmation for cart line removal
+
+**Implementation Plan Document**: `agentworks-docs/deliver/plans/take-ownership-web-shop-implementation-plan.md`
+
+**Approval Prompt**: Presenting implementation plan for review before code generation.
+
+---
