@@ -1,0 +1,119 @@
+/* CSS Reset and Base Styles */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Brand Colors as CSS Custom Properties */
+:root {
+  /* Primary colors */
+  --color-sea-green: #06d6a0;
+  --color-marigold: #ffc145;
+  --color-coral: #f78c6b;
+  --color-cerulean: #118ab2;
+  --color-raspberry: #ef476f;
+  
+  /* Text colors */
+  --color-midnight: #073b4c;
+  --color-sea-mist: #cdd8db;
+  
+  /* Surfaces */
+  --color-bg-page: #f0f4f5;
+  --color-bg-panel: #ffffff;
+  --color-bg-dark: #04232e;
+  --color-bg-dark-panel: #000000;
+}
+
+/* Typography */
+body {
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--color-midnight);
+  background-color: var(--color-bg-page);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Instrument Serif for accents */
+.font-serif {
+  font-family: 'Instrument Serif', Georgia, serif;
+}
+
+/* JetBrains Mono for prices and codes */
+.font-mono {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+/* Links */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  opacity: 0.8;
+}
+
+/* Buttons */
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Lists */
+ul, ol {
+  list-style: none;
+}
+
+/* Images */
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* Focus states */
+:focus-visible {
+  outline: 2px solid var(--color-cerulean);
+  outline-offset: 2px;
+}
+
+/* Panel styles */
+.panel {
+  background-color: var(--color-bg-panel);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+/* Utility classes */
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

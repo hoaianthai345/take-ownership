@@ -469,3 +469,42 @@ Timing: the event clock has not started; this is our team's own build. Keep the 
 **Approval Prompt**: Presenting implementation plan for review before code generation.
 
 ---
+
+
+## Implementation Planning Approval with Changes
+**Timestamp**: 2026-12-05T11:45:00Z
+**Stage**: DELIVER - Implementation Part 1 (approval gate)
+**Unit**: take-ownership-web-shop
+**User Message**: "Implementation plan approved, with five changes. Update the plan with them, log the approval and the changes in audit.md, then execute Step 1 only: generate all the code for that step, mark every Step 1 checkbox [x] in the plan, report what you built, which files changed and whether npm test passes, and stop. We commit, then you go on to Step 2 when we ask.
+
+1. Database isolation: dev, test and E2E each have their own database.
+   - Dev: data/shop.db from TO_DB_PATH env var, default data/shop.db.
+   - Pytest: each test gets a tmp_path fixture for one temporary database (backend/tests/conftest.py), never touches dev data.
+   - Playwright: data/e2e.db, with the backend started on port 8001 and the frontend on port 5174. The Playwright webServer config sets TO_DB_PATH=data/e2e.db as an environment variable on those servers, with reuseExistingServer false so they start fresh. The global-setup deletes data/e2e.db if it exists, then reruns the seed script with TO_DB_PATH=data/e2e.db. npm test can run while npm run dev is running. .gitignore: data/*.db
+
+2. Product route: React Router 6 can't split one segment into two params, so the route is /san-pham/:idSlug, and the page component splits that string at the first hyphen to get the id and the slug, for example d01-macbook-air-m1. If the slug part doesn't match the product's name slug, redirect to the right slug using navigate with replace: true.
+
+3. Seed and test tooling:
+   - The seed script backend/app/seed.py runs as uv run python -m backend.app.seed, which needs backend/__init__.py and backend/app/__init__.py to exist (empty files, so backend.app is an importable package).
+   - Add httpx to the Python dev dependencies for pytest's TestClient.
+   - No pytest-asyncio (FastAPI tests run with TestClient in sync mode).
+
+4. First run: on the first npm run dev after npm install, the backend creates the data/ folder if it doesn't exist, creates the schema if the database is new or empty, and loads seed/seed-products.json if the products table is empty. That way npm install then npm run dev shows all 10 devices without running npm run seed by hand.
+
+5. Cross-platform: Windows calls npm scripts differently from Unix, and Windows Git Bash doesn't expand VAR=value prefixes or rm -rf commands in package.json scripts.
+   - Don't use VAR=value command in any npm script. For the Playwright webServer, use the env key in the webServer object to set TO_DB_PATH.
+   - Don't use rm -rf in package.json. If you need to delete, do it in Python or in the script itself.
+   - Use concurrently for npm run dev."
+
+**Agent Action**: About to update implementation plan with five changes, then execute Step 1 only.
+
+**Changes to Incorporate**:
+1. Database isolation: TO_DB_PATH env var, tmp_path for pytest, data/e2e.db for Playwright with webServer env config, .gitignore data/*.db
+2. Product route: :idSlug parameter split at first hyphen, wrong slug redirects with replace
+3. Seed tooling: __init__.py files for python -m, httpx dev dependency, no pytest-asyncio
+4. First run auto-seed: backend creates data/, schema, loads seed on first run if products table empty
+5. Cross-platform scripts: no VAR=value prefixes, no rm -rf, concurrently for dev, Playwright webServer env key
+
+**Next Step**: Update implementation plan, then execute Step 1 code generation only.
+
+---

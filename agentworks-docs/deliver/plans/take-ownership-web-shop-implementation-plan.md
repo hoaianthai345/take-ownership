@@ -53,113 +53,133 @@ This plan follows the 12-step sequence from the execution plan. After each step,
 **Goal**: Foundation infrastructure with all 4 npm commands working
 
 #### 1.1 Root Package Configuration
-- [ ] Create `package.json` at workspace root
-  - [ ] Define workspaces: `["frontend"]`
-  - [ ] Define npm scripts:
-    - [ ] `postinstall`: `uv sync` (installs Python dependencies)
-    - [ ] `dev`: Concurrently run backend and frontend
-    - [ ] `seed`: `uv run python backend/seed.py`
-    - [ ] `test`: Run pytest, Vitest, and Playwright in sequence, fail if any fail
-  - [ ] Add devDependencies: `concurrently`
+- [x] Create `package.json` at workspace root
+  - [x] Define workspaces: `["frontend"]`
+  - [x] Define npm scripts (cross-platform, no VAR=value prefixes, no rm -rf):
+    - [x] `postinstall`: `uv sync` (installs Python dependencies)
+    - [x] `dev`: Use concurrently to run backend (port 8000) and frontend (port 5173) together
+    - [x] `seed`: `uv run python -m backend.app.seed` (runs as module, needs __init__.py files)
+    - [x] `test`: Run pytest, Vitest, and Playwright in sequence, fail if any fail
+  - [x] Add devDependencies: `concurrently`
+- [x] Create `.gitignore` at workspace root
+  - [x] Add `data/*.db` (all database files, isolation for dev/test/e2e)
+  - [x] Standard Python and Node ignores
 
 #### 1.2 Python Backend Setup
-- [ ] Create `pyproject.toml` at workspace root
-  - [ ] Define project: name, version, Python 3.12+
-  - [ ] Add dependencies: fastapi, uvicorn, sqlalchemy, pydantic
-  - [ ] Add dev dependencies: pytest, pytest-asyncio
-- [ ] Create `backend/app/main.py`
-  - [ ] FastAPI app initialization
-  - [ ] CORS middleware (allow localhost:5173)
-  - [ ] Static files for `seed/images/`
-  - [ ] Include routers (placeholder for now)
-  - [ ] `html lang="vi"` in any HTML responses
-- [ ] Create `backend/app/db.py`
-  - [ ] SQLAlchemy engine setup (SQLite: `shop.db` for dev, `test.db` for tests)
-  - [ ] Metadata and table definitions (Products, Orders, Order Items)
-  - [ ] Database initialization function
-  - [ ] Connection context manager
-- [ ] Create `backend/app/models.py`
-  - [ ] Table definitions using SQLAlchemy Core
-  - [ ] Products table with all constraints
-  - [ ] Orders table with order_code unique constraint
-  - [ ] Order Items table with non-cascading FK on product_id
-  - [ ] Indexes as specified in domain-entities.md
-- [ ] Create `backend/app/seed.py`
-  - [ ] Load `seed/seed-products.json`
-  - [ ] Drop all tables, recreate schema
-  - [ ] Insert 10 products with Vietnamese names/descriptions preserved
-  - [ ] Delete all orders
-  - [ ] Command-line runnable: `uv run python backend/seed.py`
-- [ ] Create `backend/app/order_code.py`
-  - [ ] Generate TO-XXXXXX format (6 chars, excluding 0, O, 1, I)
-  - [ ] Use secrets module (cryptographically secure)
-  - [ ] Uniqueness check with retry (max 10 attempts)
+- [x] Create `pyproject.toml` at workspace root
+  - [x] Define project: name, version, Python 3.12+
+  - [x] Add dependencies: fastapi, uvicorn, sqlalchemy, pydantic
+  - [x] Add dev dependencies: pytest, httpx (for TestClient, no pytest-asyncio)
+- [x] Create `backend/__init__.py` (empty, makes backend a package for `python -m backend.app.seed`)
+- [x] Create `backend/app/__init__.py` (empty, makes app a package for `python -m backend.app.seed`)
+- [x] Create `backend/app/main.py`
+  - [x] FastAPI app initialization
+  - [x] CORS middleware (allow localhost:5173)
+  - [x] Static files for `seed/images/`
+  - [x] Include routers (placeholder for now)
+  - [x] `html lang="vi"` in any HTML responses
+- [x] Create `backend/app/db.py`
+  - [x] Database path from TO_DB_PATH env var, default `data/shop.db`
+  - [x] On first run: create data/ folder if missing
+  - [x] On first run: create schema if missing
+  - [x] On first run: load seed/seed-products.json if products table empty (auto-seed)
+  - [x] SQLAlchemy engine setup (SQLite)
+  - [x] Metadata and table definitions (Products, Orders, Order Items)
+  - [x] Database initialization function
+  - [x] Connection context manager
+- [x] Create `backend/app/models.py`
+  - [x] Table definitions using SQLAlchemy Core
+  - [x] Products table with all constraints
+  - [x] Orders table with order_code unique constraint
+  - [x] Order Items table with non-cascading FK on product_id
+  - [x] Indexes as specified in domain-entities.md
+- [x] Create `backend/app/seed.py`
+  - [x] Load `seed/seed-products.json`
+  - [x] Drop all tables, recreate schema
+  - [x] Insert 10 products with Vietnamese names/descriptions preserved
+  - [x] Delete all orders
+  - [x] Command-line runnable: `uv run python -m backend.app.seed`
+- [x] Create `backend/app/order_code.py`
+  - [x] Generate TO-XXXXXX format (6 chars, excluding 0, O, 1, I)
+  - [x] Use secrets module (cryptographically secure)
+  - [x] Uniqueness check with retry (max 10 attempts)
 
 #### 1.3 Frontend Setup
-- [ ] Create `frontend/package.json`
-  - [ ] Dependencies: react@19.3+, react-dom@19.3+, typescript, vite
-  - [ ] Additional deps: react-router, @tanstack/react-query, zustand, zod, react-hook-form, motion
-  - [ ] Scripts: `dev` (vite), `build` (vite build), `test` (vitest)
-- [ ] Create `frontend/vite.config.ts`
-  - [ ] React plugin
-  - [ ] Proxy `/api` and `/seed/images` to backend (http://localhost:8000)
-  - [ ] Proxy `/robots.txt` and `/sitemap.xml` to backend
-- [ ] Create `frontend/tsconfig.json`
-  - [ ] Strict mode enabled
-  - [ ] Path aliases: `@/` → `./src/`
-- [ ] Create `frontend/src/main.tsx`
-  - [ ] React 19 setup with StrictMode
-  - [ ] QueryClientProvider setup
-  - [ ] MotionConfig with reducedMotion="user"
-  - [ ] Router setup
-- [ ] Create `frontend/index.html`
-  - [ ] `<html lang="vi">`
-  - [ ] Google Fonts: Instrument Sans, Instrument Serif, JetBrains Mono (preconnect, display=swap)
-  - [ ] Root div with id="root"
+- [x] Create `frontend/package.json`
+  - [x] Dependencies: react@19.3+, react-dom@19.3+, typescript, vite
+  - [x] Additional deps: react-router, @tanstack/react-query, zustand, zod, react-hook-form, motion
+  - [x] Scripts: `dev` (vite), `build` (vite build), `test` (vitest)
+- [x] Create `frontend/vite.config.ts`
+  - [x] React plugin
+  - [x] Proxy `/api` and `/seed/images` to backend (http://localhost:8000)
+  - [x] Proxy `/robots.txt` and `/sitemap.xml` to backend
+- [x] Create `frontend/tsconfig.json`
+  - [x] Strict mode enabled
+  - [x] Path aliases: `@/` → `./src/`
+- [x] Create `frontend/src/main.tsx`
+  - [x] React 19 setup with StrictMode
+  - [x] QueryClientProvider setup
+  - [x] MotionConfig with reducedMotion="user"
+  - [x] Router setup
+- [x] Create `frontend/index.html`
+  - [x] `<html lang="vi">`
+  - [x] Google Fonts: Instrument Sans, Instrument Serif, JetBrains Mono (preconnect, display=swap)
+  - [x] Root div with id="root"
 
 #### 1.4 Routing Setup
-- [ ] Create `frontend/src/App.tsx`
-  - [ ] React Router setup
-  - [ ] Route definitions with Vietnamese paths:
-    - [ ] `/` → HomePage
-    - [ ] `/danh-muc/:slug` → CategoryPage
-    - [ ] `/san-pham/:id-:slug` → ProductPage
-    - [ ] `/gio-hang` → CartPage
-    - [ ] `/thanh-toan` → CheckoutPage
-    - [ ] `/don-hang/:code` → OrderConfirmationPage
-    - [ ] `/tra-cuu-don-hang` → OrderLookupPage
-    - [ ] `/so-sanh` → ComparePage
-    - [ ] `/admin` → AdminOverviewPage (lazy)
-    - [ ] `/admin/san-pham` → AdminProductsPage (lazy)
-    - [ ] `/admin/don-hang` → AdminOrdersPage (lazy)
-    - [ ] `*` → NotFoundPage
-  - [ ] Semantic HTML landmarks: `<header>`, `<nav>`, `<main>`, `<footer>`
+- [x] Create `frontend/src/App.tsx`
+  - [x] React Router setup
+  - [x] Route definitions with Vietnamese paths and :idSlug pattern:
+    - [x] `/` → HomePage
+    - [x] `/danh-muc/:slug` → CategoryPage
+    - [x] `/san-pham/:idSlug` → ProductPage (split at first hyphen, e.g., d01-macbook-air-m1, wrong slug redirects with replace)
+    - [x] `/gio-hang` → CartPage
+    - [x] `/thanh-toan` → CheckoutPage
+    - [x] `/don-hang/:code` → OrderConfirmationPage
+    - [x] `/tra-cuu-don-hang` → OrderLookupPage
+    - [x] `/so-sanh` → ComparePage
+    - [x] `/admin` → AdminOverviewPage (lazy)
+    - [x] `/admin/san-pham` → AdminProductsPage (lazy)
+    - [x] `/admin/don-hang` → AdminOrdersPage (lazy)
+    - [x] `*` → NotFoundPage
+  - [x] Semantic HTML landmarks: `<header>`, `<nav>`, `<main>`, `<footer>`
 
 #### 1.5 Basic Styling
-- [ ] Create `frontend/src/index.css`
-  - [ ] CSS reset / normalize
-  - [ ] Brand colors as CSS custom properties
-  - [ ] Instrument Sans for body text
-  - [ ] Page background: #F0F4F5
-  - [ ] White panels with border-radius
-  - [ ] Midnight text color: #073B4C
+- [x] Create `frontend/src/index.css`
+  - [x] CSS reset / normalize
+  - [x] Brand colors as CSS custom properties
+  - [x] Instrument Sans for body text
+  - [x] Page background: #F0F4F5
+  - [x] White panels with border-radius
+  - [x] Midnight text color: #073B4C
 
 #### 1.6 Test Setup
-- [ ] Create `frontend/vitest.config.ts`
-  - [ ] Configure Vitest with React testing library
-- [ ] Create `backend/pytest.ini`
-  - [ ] Configure pytest for backend/tests/
-- [ ] Create `e2e/playwright.config.ts`
-  - [ ] Use installed Chrome (`channel: 'chrome'`)
-  - [ ] Set `reducedMotion: 'reduce'`
-  - [ ] Base URL: http://localhost:5173
-  - [ ] webServer: start both backend and frontend before tests
+- [x] Create `frontend/vitest.config.ts`
+  - [x] Configure Vitest with React testing library
+- [x] Create `backend/pytest.ini`
+  - [x] Configure pytest for backend/tests/
+- [x] Create `backend/tests/conftest.py`
+  - [x] Database fixture using tmp_path (temporary database per test for isolation)
+  - [x] Never touches dev database (data/shop.db)
+- [x] Create `e2e/playwright.config.ts`
+  - [x] Use installed Chrome (`channel: 'chrome'`)
+  - [x] Set `reducedMotion: 'reduce'`
+  - [x] Base URL: http://localhost:5174 (E2E frontend port)
+  - [x] webServer: Array with two servers:
+    - [x] Backend on port 8001 with TO_DB_PATH=data/e2e.db (env in webServer config, not VAR=value prefix)
+    - [x] Frontend on port 5174
+  - [x] reuseExistingServer: false (always start fresh)
+  - [x] globalSetup: Reset e2e.db to seed data before run
+- [x] Create `e2e/global-setup.ts`
+  - [x] Delete data/e2e.db if exists
+  - [x] Run seed script with TO_DB_PATH=data/e2e.db
 
 **Verification**: After this step, all 4 commands work:
-- `npm install` → Installs both sides
-- `npm run dev` → Starts backend (port 8000) and frontend (port 5173)
+- `npm install` → Installs both sides, runs postinstall (uv sync)
+- `npm run dev` → Starts backend (port 8000) and frontend (port 5173), auto-loads seed on first run
 - `npm run seed` → Resets database to 10 products, 0 orders
 - `npm test` → Runs all tests (may have 0 tests at this point, but command works)
+- **Tests never touch dev data**: pytest uses tmp_path, Playwright uses data/e2e.db on ports 8001/5174
 
 **Commit Point**: "Project skeleton with working commands"
 
@@ -253,6 +273,7 @@ This plan follows the 12-step sequence from the execution plan. After each step,
 - Sort works (query param)
 - Category links navigate to category pages (implemented in step 3)
 - All images load with correct sizes
+- Tests never touch dev data (npm test can run while npm run dev is running)
 - No console errors
 
 **Commit Point**: "Home page with search, filters, sort"
@@ -285,9 +306,9 @@ This plan follows the 12-step sequence from the execution plan. After each step,
 
 #### 3.4 ProductPage Component
 - [ ] Create `frontend/src/pages/ProductPage.tsx`
-  - [ ] Parse route: `/san-pham/:id-:slug`
+  - [ ] Parse route: `/san-pham/:idSlug` (split at first hyphen to get id and slug)
   - [ ] Fetch product by id
-  - [ ] Slug validation: if slug wrong, 301 redirect to correct slug
+  - [ ] Slug validation: if slug wrong, redirect to correct slug with replace
   - [ ] If product not found: show NotFoundPage
   - [ ] `<ViewTransition name={product-${id}}>` wrapping image
   - [ ] Image: loading="eager", fetchPriority="high"
