@@ -7,3 +7,14 @@ dist/
 test-results/
 playwright-report/
 .DS_Store
+
+# app
+node_modules/
+.venv/
+data/
+frontend/dist/
+test-results/
+playwright-report/
+__pycache__/
+.pytest_cache/
+.vercel
