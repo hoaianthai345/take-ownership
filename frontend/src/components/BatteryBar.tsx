@@ -1,3 +1,5 @@
+import { CountUp } from "../lib/motion";
+
 // Battery health: always the number, with a bar beside it (the requirements forbid a bar alone).
 export function BatteryBar({ value, size = "sm" }: { value: number | null; size?: "sm" | "lg" }) {
   if (value === null) return <span className="text-[0.8125rem] text-muted">No battery</span>;
@@ -5,7 +7,7 @@ export function BatteryBar({ value, size = "sm" }: { value: number | null; size?
     return (
       <div>
         <div className="flex items-baseline gap-1">
-          <span className="num text-[3.5rem] leading-none font-semibold tracking-[-0.025em]">{value}</span>
+          <span className="num text-[3.5rem] leading-none font-semibold tracking-[-0.025em]"><CountUp value={value} /></span>
           <span className="num text-2xl font-medium text-muted">%</span>
         </div>
         <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-track" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label="Battery">

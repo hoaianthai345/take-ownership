@@ -22,7 +22,7 @@ export function ProductCard({ p, i = 0 }: { p: Product; i?: number }) {
     withTransition(() => navigate(`/san-pham/${p.id}`));
   };
   return (
-    <article className="rise group relative flex flex-col rounded-3xl bg-white p-3" style={{ "--i": i } as React.CSSProperties} data-testid="product-card">
+    <article className="group relative flex h-full flex-col rounded-3xl bg-white p-3 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-16px_rgb(7_59_76/0.25)]" data-i={i} data-testid="product-card">
       <Link to={`/san-pham/${p.id}`} onClick={open} className="flex flex-1 flex-col">
         <div className="relative">
           <ProductImage image={p.image} name={p.name} id={p.id} soldOut={soldOut} className="aspect-square rounded-2xl" />

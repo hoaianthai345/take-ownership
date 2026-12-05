@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Camera, CameraOff, Mic, PhoneOff, ScanLine, Sparkles, Video, VideoOff } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { ConciergeSession, grabFrame } from "../lib/concierge";
+import { EASE } from "../lib/motion";
 import { useProducts } from "../lib/queries";
 import { useCart } from "../lib/cart";
 import { useToast } from "../components/Toast";
@@ -12,6 +14,19 @@ import { Money } from "../components/Money";
 import { ProductImage } from "../components/ProductImage";
 
 type Line = { role: "user" | "assistant" | "seen"; text: string };
+
+// Five bars that move while Ngân speaks and rest while she listens.
+function VoiceBars({ on }: { on: boolean }) {
+  return (
+    <span className="flex h-4 items-end gap-[3px]" aria-hidden>
+      {[0.55, 1, 0.7, 0.9, 0.5].map((h, i) => (
+        <motion.span key={i} className="w-[3px] rounded-full bg-sea"
+          animate={on ? { height: [`${h * 30}%`, "100%", `${h * 45}%`, `${h * 90}%`] } : { height: "25%" }}
+          transition={on ? { duration: 0.9 + i * 0.07, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" } : { duration: 0.3 }} />
+      ))}
+    </span>
+  );
+}
 type Status = "idle" | "connecting" | "live" | "ended";
 
 const PROMPTS = [
@@ -116,7 +131,14 @@ export default function Concierge() {
             {avatar !== "on" && (
               <div className="absolute inset-0 grid place-items-center">
                 <div className="flex flex-col items-center text-center">
-                  <div className={`grid size-36 place-items-center rounded-full bg-sea text-[3.5rem] font-bold text-midnight ${speaking ? "talk" : ""}`}>N</div>
+                  <div className="relative grid size-36 place-items-center">
+                    {live && [0, 1].map((r) => (
+                      <motion.span key={r} className="absolute inset-0 rounded-full border-2 border-sea/60"
+                        animate={{ scale: [1, 1.6], opacity: [0.6, 0] }} transition={{ duration: 2.2, repeat: Infinity, delay: r * 1.1, ease: "easeOut" }} />
+                    ))}
+                    <motion.div animate={speaking ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.8, repeat: speaking ? Infinity : 0 }}
+                      className="relative grid size-36 place-items-center rounded-full bg-sea text-[3.5rem] font-bold text-midnight">N</motion.div>
+                  </div>
                   <p className="mt-6 text-2xl font-semibold text-white">Ngân</p>
                   <p className="mt-1 text-[0.875rem] text-seamist">
                     {avatar === "loading" ? "Turning on video" : state === "connecting" ? "Connecting" : live ? "Listening" : "Your Take Ownership advisor"}
@@ -125,7 +147,7 @@ export default function Concierge() {
               </div>
             )}
             <div className="absolute top-5 left-5 flex items-center gap-2 rounded-full bg-midnight/70 px-3 py-1.5 text-[0.8125rem] font-medium text-white backdrop-blur">
-              <span className={`size-2 rounded-full ${state === "live" ? "bg-sea" : state === "connecting" ? "bg-marigold" : "bg-seamist/50"}`} />
+              {state === "live" ? <VoiceBars on={speaking} /> : <span className={`size-2 rounded-full ${state === "connecting" ? "bg-marigold" : "bg-seamist/50"}`} />}
               {state === "live" ? (speaking ? "Ngân is speaking" : "Live") : state === "connecting" ? "Connecting" : "Not connected"}
             </div>
             <span className="absolute top-5 right-5 rounded-full bg-midnight/70 px-3 py-1.5 text-[0.75rem] text-seamist backdrop-blur">AI avatar</span>
@@ -165,8 +187,10 @@ export default function Concierge() {
               <p className="mt-2 text-[0.8125rem] text-muted">Devices Ngân recommends show up here as she talks.</p>
             ) : (
               <div className="mt-3 grid gap-2">
+                <AnimatePresence initial={false}>
                 {cards.map((p) => (
-                  <article key={p!.id} className="rise flex items-center gap-3 rounded-2xl bg-page p-2 pr-3">
+                  <motion.article key={p!.id} layout initial={{ opacity: 0, x: 40, scale: 0.96 }} animate={{ opacity: 1, x: 0, scale: 1 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 24 }} className="flex items-center gap-3 rounded-2xl bg-page p-2 pr-3">
                     <ProductImage image={p!.image} name={p!.name} id={`pick-${p!.id}`} className="size-16 shrink-0 rounded-xl" />
                     <div className="min-w-0 flex-1">
                       <Link to={`/san-pham/${p!.id}`} className="block truncate font-semibold hover:underline">{p!.name}</Link>
@@ -178,8 +202,9 @@ export default function Concierge() {
                         <button className="text-[0.8125rem] font-semibold text-sea-ink hover:underline" onClick={() => { cart.add(p!.id, 1); toast(`Added ${p!.name} to cart`); }}>Add to cart</button>
                       ) : <span className="text-[0.8125rem] text-raspberry-ink">{p!.stock > 0 ? "All in cart" : "Sold out"}</span>}
                     </div>
-                  </article>
+                  </motion.article>
                 ))}
+                </AnimatePresence>
               </div>
             )}
           </section>
@@ -195,9 +220,9 @@ export default function Concierge() {
               )}
               {log.map((l, i) =>
                 l.role === "seen" ? (
-                  <p key={i} className="flex gap-2 rounded-2xl bg-sea/15 px-4 py-2.5 text-[0.8125rem]"><Sparkles size={14} className="mt-0.5 shrink-0 text-sea-ink" /> {l.text}</p>
+                  <motion.p key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE }} className="flex gap-2 rounded-2xl bg-sea/15 px-4 py-2.5 text-[0.8125rem]"><Sparkles size={14} className="mt-0.5 shrink-0 text-sea-ink" /> {l.text}</motion.p>
                 ) : (
-                  <p key={i} className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-[0.875rem] ${l.role === "assistant" ? "bg-page" : "ml-auto bg-midnight text-white"}`}>{l.text}</p>
+                  <motion.p key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE }} className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-[0.875rem] ${l.role === "assistant" ? "bg-page" : "ml-auto bg-midnight text-white"}`}>{l.text}</motion.p>
                 ),
               )}
             </div>

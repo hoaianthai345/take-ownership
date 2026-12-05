@@ -1,5 +1,6 @@
 import { Route, Routes, useLocation } from "react-router";
 import { useEffect } from "react";
+import { motion } from "motion/react";
 import { Header } from "./components/Header";
 import { CompareBar } from "./components/CompareBar";
 import { DemoBanner } from "./components/DemoBanner";
@@ -23,6 +24,7 @@ export default function App() {
     <>
       <DemoBanner />
       {!home && <Header />}
+      <motion.div key={pathname.split("/")[1] || "home"} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/san-pham/:id" element={<ProductPage />} />
@@ -38,7 +40,8 @@ export default function App() {
         <Route path="/admin/san-pham/:id" element={<AdminProductForm />} />
         <Route path="*" element={<main className="p-16 text-center"><h1 className="page-title">Page not found</h1></main>} />
       </Routes>
-      {!pathname.startsWith("/so-sanh") && !pathname.startsWith("/admin") && <CompareBar />}
+      </motion.div>
+      {!/^\/(so-sanh|admin|tu-van)/.test(pathname) && <CompareBar />}
     </>
   );
 }

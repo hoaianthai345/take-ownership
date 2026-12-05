@@ -5,6 +5,7 @@ import { AdminNav } from "../components/AdminNav";
 import { Money } from "../components/Money";
 import { StatusDot } from "../components/StatusDot";
 import { formatNumber } from "../lib/money";
+import { CountUp } from "../lib/motion";
 import { Link } from "react-router";
 
 const STATUSES: Status[] = ["New", "Shipping", "Completed", "Cancelled"];
@@ -17,13 +18,13 @@ function Overview() {
       <div className="rise rounded-[2rem] bg-sea p-6 text-midnight">
         <p className="text-[0.875rem] font-medium">Revenue</p>
         <p className="num mt-3 text-[3.5rem] leading-none font-semibold tracking-[-0.025em]" data-testid="revenue">
-          {formatNumber(data.revenue)}<span className="ml-1 text-2xl font-medium">₫</span>
+          <CountUp value={data.revenue} format={formatNumber} /><span className="ml-1 text-2xl font-medium">₫</span>
         </p>
         <p className="mt-3 text-[0.8125rem]">All orders not cancelled, shipping included.</p>
       </div>
       <div className="rise panel p-6" style={{ "--i": 1 } as React.CSSProperties}>
         <p className="text-[0.875rem] font-medium">Orders</p>
-        <p className="num mt-3 text-[3.5rem] leading-none font-semibold tracking-[-0.025em]">{data.order_count}</p>
+        <p className="num mt-3 text-[3.5rem] leading-none font-semibold tracking-[-0.025em]"><CountUp value={data.order_count} /></p>
       </div>
       <div className="rise panel p-6" style={{ "--i": 2 } as React.CSSProperties}>
         <div className="flex items-baseline justify-between">

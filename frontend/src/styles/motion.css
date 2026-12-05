@@ -17,3 +17,8 @@
 }
 @keyframes talk { to { transform: scale(1.06); box-shadow: 0 0 0 18px rgb(6 214 160 / 0.18); } }
 @keyframes scan { from { background-position: 0 100%; } to { background-position: 0 -100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .marquee { animation: marquee 45s linear infinite; }
+  .marquee:hover { animation-play-state: paused; }
+}
+@keyframes marquee { to { transform: translateX(-50%); } }
