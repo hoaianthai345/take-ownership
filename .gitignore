@@ -18,3 +18,8 @@ playwright-report/
 __pycache__/
 .pytest_cache/
 .vercel
+
+# secrets
+.env
+.env.*
+!.env.example
